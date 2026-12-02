@@ -1,0 +1,50 @@
+import Foundation
+
+enum DemoScreen: String, Sendable {
+    case search
+    case detail
+    case settings
+}
+
+struct DemoConfig: Sendable, Equatable {
+    let isDemo: Bool
+    let screen: DemoScreen
+    let query: String?
+    let partId: String?
+    let variantId: String?
+    let pinName: String?
+    let scrollTarget: String?
+
+    static func parse(arguments: [String] = ProcessInfo.processInfo.arguments) -> DemoConfig {
+        let isDemo = arguments.contains("-demo")
+        guard isDemo else {
+            return DemoConfig(
+                isDemo: false,
+                screen: .search,
+                query: nil,
+                partId: nil,
+                variantId: nil,
+                pinName: nil,
+                scrollTarget: nil
+            )
+        }
+
+        func value(after flag: String) -> String? {
+            guard let idx = arguments.firstIndex(of: flag), idx + 1 < arguments.count else {
+                return nil
+            }
+            return arguments[idx + 1]
+        }
+
+        let screen = value(after: "-screen").flatMap(DemoScreen.init(rawValue:)) ?? .search
+        return DemoConfig(
+            isDemo: true,
+            screen: screen,
+            query: value(after: "-query"),
+            partId: value(after: "-part"),
+            variantId: value(after: "-variant"),
+            pinName: value(after: "-pin"),
+            scrollTarget: value(after: "-scroll")
+        )
+    }
+}

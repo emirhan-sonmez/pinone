@@ -1,0 +1,260 @@
+[
+  {
+    "id": "ne555",
+    "name": "NE555",
+    "manufacturer": "Texas Instruments",
+    "category": "timer",
+    "summary": "Precision astable and monostable timer, 4.5 V to 16 V",
+    "aliases": [
+      "NE555P",
+      "NE555D",
+      "NE555DR",
+      "NA555",
+      "SA555",
+      "SE555",
+      "LM555",
+      "NE555PE4",
+      "NE555DG4",
+      "NE555DRG4"
+    ],
+    "markings": [
+      "NE555P",
+      "NE555"
+    ],
+    "packages": [
+      "DIP-8",
+      "SOIC-8"
+    ],
+    "popularity": 98
+  },
+  {
+    "id": "atmega328p",
+    "name": "ATmega328P",
+    "manufacturer": "Microchip",
+    "category": "microcontroller",
+    "summary": "8-bit AVR microcontroller, 32 KB Flash, 2 KB SRAM, 20 MHz",
+    "aliases": [
+      "ATMEGA328P-PU",
+      "ATMEGA328P-AU",
+      "ATMEGA328P-MU",
+      "ATMEGA328",
+      "MEGA328P",
+      "ATMEGA328-PU",
+      "ATMEGA328P-AUR",
+      "ATMEGA328-AU"
+    ],
+    "markings": [
+      "ATMEGA328P",
+      "MEGA328P",
+      "328P"
+    ],
+    "packages": [
+      "DIP-28",
+      "TQFP-32"
+    ],
+    "popularity": 96
+  },
+  {
+    "id": "lm358",
+    "name": "LM358",
+    "manufacturer": "Texas Instruments",
+    "category": "opamp",
+    "summary": "Dual general-purpose operational amplifier, 3 V to 32 V",
+    "aliases": [
+      "LM358P",
+      "LM358N",
+      "LM358D",
+      "LM358DR",
+      "LM358AP",
+      "LM358ADR",
+      "LM358B",
+      "LM2904",
+      "LM358BDR"
+    ],
+    "markings": [
+      "LM358P",
+      "LM358",
+      "358"
+    ],
+    "packages": [
+      "DIP-8",
+      "SOIC-8"
+    ],
+    "popularity": 95
+  },
+  {
+    "id": "lm317",
+    "name": "LM317",
+    "manufacturer": "Texas Instruments",
+    "category": "linear-regulator",
+    "summary": "1.5 A adjustable positive linear voltage regulator, 1.25 V to 37 V",
+    "aliases": [
+      "LM317T",
+      "LM317KCT",
+      "LM317KCS",
+      "LM317DCY",
+      "LM317DCYR",
+      "LM317EMP",
+      "LM317A",
+      "LM317TG"
+    ],
+    "markings": [
+      "LM317",
+      "LM317T",
+      "L3"
+    ],
+    "packages": [
+      "TO-220",
+      "SOT-223"
+    ],
+    "popularity": 94
+  },
+  {
+    "id": "stm32f103c8",
+    "name": "STM32F103C8",
+    "manufacturer": "STMicroelectronics",
+    "category": "microcontroller",
+    "summary": "ARM Cortex-M3 MCU, 72 MHz, 64 KB Flash, 20 KB SRAM, USB & CAN",
+    "aliases": [
+      "STM32F103C8T6",
+      "STM32F103C8T6TR",
+      "STM32F103C8T7",
+      "STM32F103CB",
+      "F103C8T6"
+    ],
+    "markings": [
+      "STM32F103",
+      "F103C8T6"
+    ],
+    "packages": [
+      "LQFP-48"
+    ],
+    "popularity": 93
+  },
+  {
+    "id": "ams1117",
+    "name": "AMS1117",
+    "manufacturer": "Advanced Monolithic Systems",
+    "category": "ldo",
+    "summary": "1 A low-dropout linear regulator, fixed and adjustable versions",
+    "aliases": [
+      "AMS1117-3.3",
+      "AMS1117-5.0",
+      "AMS1117-ADJ",
+      "AMS1117-1.8",
+      "AMS1117-2.5",
+      "AMS1117-1.5",
+      "LM1117"
+    ],
+    "markings": [
+      "AMS1117",
+      "1117-3.3",
+      "1117-5.0"
+    ],
+    "packages": [
+      "SOT-223"
+    ],
+    "popularity": 92
+  },
+  {
+    "id": "74hc595",
+    "name": "74HC595",
+    "manufacturer": "Texas Instruments",
+    "category": "logic",
+    "summary": "8-bit serial-in, parallel-out shift register with 3-state outputs",
+    "aliases": [
+      "SN74HC595",
+      "SN74HC595N",
+      "SN74HC595D",
+      "SN74HC595DR",
+      "SN74HC595PWR",
+      "74HC595N",
+      "74HC595D",
+      "SN74HC595NE4",
+      "SN74HC595DW"
+    ],
+    "markings": [
+      "SN74HC595N",
+      "74HC595",
+      "HC595"
+    ],
+    "packages": [
+      "DIP-16",
+      "SOIC-16"
+    ],
+    "popularity": 91
+  },
+  {
+    "id": "ch340g",
+    "name": "CH340G",
+    "manufacturer": "WCH",
+    "category": "usb",
+    "summary": "USB 2.0 full-speed to UART serial bridge IC with modem control",
+    "aliases": [
+      "CH340",
+      "CH340G-SOP16",
+      "CH340G"
+    ],
+    "markings": [
+      "CH340G"
+    ],
+    "packages": [
+      "SOIC-16"
+    ],
+    "popularity": 88
+  },
+  {
+    "id": "lp5907",
+    "name": "LP5907",
+    "manufacturer": "Texas Instruments",
+    "category": "ldo",
+    "summary": "250 mA ultra-low-noise, low-IQ LDO regulator, 2.2 V to 5.5 V",
+    "aliases": [
+      "LP5907MFX-3.3",
+      "LP5907UVX-3.3",
+      "LP5907DBVR",
+      "LP5907YKER",
+      "LP5907UVE-3.3/NOPB",
+      "LP5907YKMR",
+      "LP5907MFX-3.3/NOPB"
+    ],
+    "markings": [
+      "LP5907",
+      "LLUB",
+      "LLTB"
+    ],
+    "packages": [
+      "DSBGA-4",
+      "SOT-23-5"
+    ],
+    "popularity": 72
+  },
+  {
+    "id": "ap3428",
+    "name": "AP3428/A",
+    "manufacturer": "Diodes Incorporated",
+    "category": "buck-converter",
+    "summary": "1 A synchronous buck converter, 1.5 MHz",
+    "aliases": [
+      "AP3428",
+      "AP3428A",
+      "AP3428KTTR-G1",
+      "AP3428AKTTR-G1",
+      "AP3428DNTR-G1",
+      "AP3428WT-7",
+      "AP3428AWT-7"
+    ],
+    "markings": [
+      "L2H",
+      "BC",
+      "L2J",
+      "BD",
+      "CQ"
+    ],
+    "packages": [
+      "TSOT25",
+      "U-DFN2020-6"
+    ],
+    "popularity": 40
+  }
+]

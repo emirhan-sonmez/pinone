@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "74hc595",
+  "name": "74HC595",
+  "manufacturer": "Texas Instruments",
+  "category": "logic",
+  "summary": "8-bit serial-in, parallel-out shift register with 3-state outputs",
+  "aliases": ["SN74HC595", "SN74HC595N", "SN74HC595D", "SN74HC595DR", "SN74HC595PWR", "74HC595N", "74HC595D"],
+  "popularity": 91,
+  "datasheet": {"url": "https://www.ti.com/lit/ds/symlink/sn74hc595.pdf", "doc": "SCLS041J", "rev": "J", "date": "2021-10"},
+  "pins": {
+    "QB": {"type": "output", "desc": "Parallel 3-state output bit 1."},
+    "QC": {"type": "output", "desc": "Parallel 3-state output bit 2."},
+    "QD": {"type": "output", "desc": "Parallel 3-state output bit 3."},
+    "QE": {"type": "output", "desc": "Parallel 3-state output bit 4."},
+    "QF": {"type": "output", "desc": "Parallel 3-state output bit 5."},
+    "QG": {"type": "output", "desc": "Parallel 3-state output bit 6."},
+    "QH": {"type": "output", "desc": "Parallel 3-state output bit 7."},
+    "GND": {"type": "ground", "desc": "Ground pin."},
+    "QH'": {"type": "output", "desc": "Serial cascade output (QH'), outputs shift register stage H for daisy-chaining."},
+    "SRCLR": {"type": "input", "desc": "Active-low shift register clear. Pull low to clear shift register; tie to VCC when unused."},
+    "SRCLK": {"type": "clock", "desc": "Shift register clock input. Rising edge shifts SER data in."},
+    "RCLK": {"type": "clock", "desc": "Storage register latch clock. Rising edge copies shift register to outputs QA-QH."},
+    "OE": {"type": "input", "desc": "Active-low output enable. Tie to GND to enable QA-QH; pull high for high-impedance."},
+    "SER": {"type": "input", "desc": "Serial data input to the 8-bit shift register."},
+    "QA": {"type": "output", "desc": "Parallel 3-state output bit 0."},
+    "VCC": {"type": "power", "desc": "Supply voltage, 2 V to 6 V."}
+  },
+  "variants": [
+    {
+      "id": "dip-16",
+      "label": "DIP-16",
+      "orderable": ["SN74HC595N", "SN74HC595NE4", "74HC595N"],
+      "marking": ["SN74HC595N", "74HC595"],
+      "package": {"family": "dual", "name": "DIP-16", "count": 16, "pitch_mm": 2.54},
+      "pins": [
+        {"n": "1", "name": "QB"},
+        {"n": "2", "name": "QC"},
+        {"n": "3", "name": "QD"},
+        {"n": "4", "name": "QE"},
+        {"n": "5", "name": "QF"},
+        {"n": "6", "name": "QG"},
+        {"n": "7", "name": "QH"},
+        {"n": "8", "name": "GND"},
+        {"n": "9", "name": "QH'"},
+        {"n": "10", "name": "SRCLR"},
+        {"n": "11", "name": "SRCLK"},
+        {"n": "12", "name": "RCLK"},
+        {"n": "13", "name": "OE"},
+        {"n": "14", "name": "SER"},
+        {"n": "15", "name": "QA"},
+        {"n": "16", "name": "VCC"}
+      ]
+    },
+    {
+      "id": "soic-16",
+      "label": "SOIC-16",
+      "orderable": ["SN74HC595D", "SN74HC595DR", "SN74HC595DW", "SN74HC595PWR"],
+      "marking": ["HC595", "74HC595"],
+      "package": {"family": "dual", "name": "SOIC-16", "count": 16, "body_mm": [9.9, 3.9], "pitch_mm": 1.27},
+      "pins": [
+        {"n": "1", "name": "QB"},
+        {"n": "2", "name": "QC"},
+        {"n": "3", "name": "QD"},
+        {"n": "4", "name": "QE"},
+        {"n": "5", "name": "QF"},
+        {"n": "6", "name": "QG"},
+        {"n": "7", "name": "QH"},
+        {"n": "8", "name": "GND"},
+        {"n": "9", "name": "QH'"},
+        {"n": "10", "name": "SRCLR"},
+        {"n": "11", "name": "SRCLK"},
+        {"n": "12", "name": "RCLK"},
+        {"n": "13", "name": "OE"},
+        {"n": "14", "name": "SER"},
+        {"n": "15", "name": "QA"},
+        {"n": "16", "name": "VCC"}
+      ]
+    }
+  ],
+  "specs": [
+    {"key": "vcc", "label": "Supply voltage", "min": 2, "typ": 5, "max": 6, "unit": "V"},
+    {"key": "iout", "label": "Output drive (5 V)", "typ": 6, "max": 35, "unit": "mA"},
+    {"key": "tpd", "label": "Prop delay", "typ": 13, "unit": "ns"},
+    {"key": "icc", "label": "Supply current", "max": 80, "unit": "uA"},
+    {"key": "ta", "label": "Operating temp", "min": -40, "max": 85, "unit": "C"}
+  ],
+  "provenance": {"status": "ai", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["pin table verified from TI SCLS041J Table 5-1 page 3"]}
+}

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "lp5907",
+  "name": "LP5907",
+  "manufacturer": "Texas Instruments",
+  "category": "ldo",
+  "summary": "250 mA ultra-low-noise, low-IQ LDO regulator, 2.2 V to 5.5 V",
+  "aliases": ["LP5907MFX-3.3", "LP5907UVX-3.3", "LP5907DBVR", "LP5907YKER"],
+  "popularity": 72,
+  "datasheet": {"url": "https://www.ti.com/lit/ds/symlink/lp5907.pdf", "doc": "SNVS798Q", "rev": "Q", "date": "2025-07"},
+  "pins": {
+    "IN": {"type": "power", "desc": "Input voltage supply, 2.2 V to 5.5 V. Bypass with 1 uF ceramic capacitor."},
+    "OUT": {"type": "output", "desc": "Regulated output voltage (1.2 V to 4.5 V fixed options). Requires 1 uF low-ESR output capacitor."},
+    "EN": {"type": "input", "desc": "Active-high enable input with internal 1 Mohm pulldown. Pull low to shut down and discharge OUT."},
+    "GND": {"type": "ground", "desc": "Common ground."},
+    "NC": {"type": "nc", "desc": "No internal electrical connection."}
+  },
+  "variants": [
+    {
+      "id": "dsbga-4",
+      "label": "DSBGA-4",
+      "orderable": ["LP5907UVE-3.3/NOPB", "LP5907YKER", "LP5907YKMR"],
+      "marking": ["LP5907"],
+      "note": "Top-view ball grid (bumps down). Ultra-compact 0.685 x 0.685 mm WLCSP.",
+      "package": {"family": "grid", "name": "DSBGA-4", "count": 4, "body_mm": [0.685, 0.685], "pitch_mm": 0.35, "grid": [2, 2]},
+      "pins": [
+        {"n": "A1", "name": "IN"},
+        {"n": "A2", "name": "OUT"},
+        {"n": "B1", "name": "EN"},
+        {"n": "B2", "name": "GND"}
+      ]
+    },
+    {
+      "id": "sot23-5",
+      "label": "SOT-23-5",
+      "orderable": ["LP5907MFX-3.3/NOPB", "LP5907DBVR"],
+      "marking": ["LLUB", "LLTB"],
+      "package": {"family": "sot", "name": "SOT-23-5", "count": 5, "body_mm": [2.9, 2.8], "pitch_mm": 0.95},
+      "pins": [
+        {"n": "1", "name": "IN"},
+        {"n": "2", "name": "GND"},
+        {"n": "3", "name": "EN"},
+        {"n": "4", "name": "NC"},
+        {"n": "5", "name": "OUT"}
+      ]
+    }
+  ],
+  "specs": [
+    {"key": "vin", "label": "Input voltage", "min": 2.2, "max": 5.5, "unit": "V"},
+    {"key": "vout", "label": "Output options", "min": 1.2, "max": 4.5, "unit": "V"},
+    {"key": "iout", "label": "Output current", "max": 250, "unit": "mA"},
+    {"key": "vdo", "label": "Dropout voltage", "typ": 120, "unit": "mV"},
+    {"key": "iq", "label": "Quiescent current", "typ": 12, "unit": "uA"},
+    {"key": "psrr", "label": "PSRR (1 kHz)", "typ": 82, "unit": "dB"}
+  ],
+  "provenance": {"status": "ai", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["DSBGA-4 and SOT-23-5 pin tables verified from TI SNVS798Q page 3"]}
+}

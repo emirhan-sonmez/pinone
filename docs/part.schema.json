@@ -130,7 +130,7 @@
     }
   },
   "$defs": {
-    "pinName": {"type": "string", "pattern": "^[A-Za-z0-9_+\\-/#~.()\\[\\]]{1,24}$"},
+    "pinName": {"type": "string", "pattern": "^[A-Za-z0-9_+\\-/#~.()\\[\\]']{1,24}$"},
     "pinType": {"enum": ["power", "ground", "input", "output", "io", "analog", "switch", "clock", "nc", "thermal", "other"]},
     "packageFamily": {"enum": ["dual", "quad", "sot", "single", "grid"]},
     "category": {"enum": [

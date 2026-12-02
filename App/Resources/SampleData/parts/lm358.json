@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "lm358",
+  "name": "LM358",
+  "manufacturer": "Texas Instruments",
+  "category": "opamp",
+  "summary": "Dual general-purpose operational amplifier, 3 V to 32 V",
+  "aliases": ["LM358P", "LM358N", "LM358D", "LM358DR", "LM358AP", "LM358ADR", "LM358B", "LM2904"],
+  "popularity": 95,
+  "datasheet": {"url": "https://www.ti.com/lit/ds/symlink/lm358.pdf", "doc": "SLOS068AB", "rev": "AB", "date": "2024-10"},
+  "pins": {
+    "OUT1": {"type": "output", "desc": "Output of operational amplifier 1."},
+    "IN1-": {"type": "analog", "desc": "Inverting input of operational amplifier 1."},
+    "IN1+": {"type": "analog", "desc": "Non-inverting input of operational amplifier 1."},
+    "V-": {"type": "ground", "desc": "Negative supply or ground for single-supply operation."},
+    "IN2+": {"type": "analog", "desc": "Non-inverting input of operational amplifier 2."},
+    "IN2-": {"type": "analog", "desc": "Inverting input of operational amplifier 2."},
+    "OUT2": {"type": "output", "desc": "Output of operational amplifier 2."},
+    "V+": {"type": "power", "desc": "Positive supply voltage, 3 V to 30 V (up to 36 V for LM358B)."}
+  },
+  "variants": [
+    {
+      "id": "dip-8",
+      "label": "DIP-8",
+      "orderable": ["LM358P", "LM358AP", "LM358N"],
+      "marking": ["LM358P", "LM358"],
+      "package": {"family": "dual", "name": "DIP-8", "count": 8, "pitch_mm": 2.54},
+      "pins": [
+        {"n": "1", "name": "OUT1"},
+        {"n": "2", "name": "IN1-"},
+        {"n": "3", "name": "IN1+"},
+        {"n": "4", "name": "V-"},
+        {"n": "5", "name": "IN2+"},
+        {"n": "6", "name": "IN2-"},
+        {"n": "7", "name": "OUT2"},
+        {"n": "8", "name": "V+"}
+      ]
+    },
+    {
+      "id": "soic-8",
+      "label": "SOIC-8",
+      "orderable": ["LM358D", "LM358DR", "LM358ADR", "LM358BDR"],
+      "marking": ["LM358", "358"],
+      "package": {"family": "dual", "name": "SOIC-8", "count": 8, "body_mm": [4.9, 3.91], "pitch_mm": 1.27},
+      "pins": [
+        {"n": "1", "name": "OUT1"},
+        {"n": "2", "name": "IN1-"},
+        {"n": "3", "name": "IN1+"},
+        {"n": "4", "name": "V-"},
+        {"n": "5", "name": "IN2+"},
+        {"n": "6", "name": "IN2-"},
+        {"n": "7", "name": "OUT2"},
+        {"n": "8", "name": "V+"}
+      ]
+    }
+  ],
+  "specs": [
+    {"key": "vs", "label": "Supply voltage", "min": 3, "max": 30, "unit": "V"},
+    {"key": "gbw", "label": "Gain bandwidth", "typ": 1.2, "unit": "MHz"},
+    {"key": "vos", "label": "Input offset (max)", "max": 3, "unit": "mV"},
+    {"key": "iq", "label": "Quiescent / ch", "typ": 300, "unit": "uA"},
+    {"key": "vcm", "label": "Common-mode", "text": "V- to V+ - 2 V", "unit": "V"}
+  ],
+  "provenance": {"status": "ai", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["pin table verified from TI SLOS068AB page 3"]}
+}

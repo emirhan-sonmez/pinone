@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "ne555",
+  "name": "NE555",
+  "manufacturer": "Texas Instruments",
+  "category": "timer",
+  "summary": "Precision astable and monostable timer, 4.5 V to 16 V",
+  "aliases": ["NE555P", "NE555D", "NE555DR", "NA555", "SA555", "SE555", "LM555"],
+  "popularity": 98,
+  "datasheet": {"url": "https://www.ti.com/lit/ds/symlink/ne555.pdf", "doc": "SLFS022K", "rev": "K", "date": "2026-03"},
+  "pins": {
+    "GND": {"type": "ground", "desc": "Ground reference."},
+    "TRIG": {"type": "input", "desc": "Trigger input. Pulling below 1/3 VCC sets OUT high and releases DISCH."},
+    "OUT": {"type": "output", "desc": "High-current push-pull output, sinks or sources up to 200 mA."},
+    "RESET": {"type": "input", "desc": "Active-low reset. Pull low to force OUT and DISCH low; tie to VCC when unused."},
+    "CONT": {"type": "analog", "desc": "Control voltage access to the 2/3 VCC internal divider. Decouple to GND with 10 nF."},
+    "THRES": {"type": "input", "desc": "Threshold input. Rising above 2/3 VCC (or CONT) sets OUT low and turns on DISCH."},
+    "DISCH": {"type": "switch", "desc": "Open-collector discharge transistor to GND for the external timing capacitor."},
+    "VCC": {"type": "power", "desc": "Positive supply voltage, 4.5 V to 16 V (18 V for SE555)."}
+  },
+  "variants": [
+    {
+      "id": "dip-8",
+      "label": "DIP-8",
+      "orderable": ["NE555P", "NE555PE4"],
+      "marking": ["NE555P", "NE555"],
+      "package": {"family": "dual", "name": "DIP-8", "count": 8, "pitch_mm": 2.54},
+      "pins": [
+        {"n": "1", "name": "GND"},
+        {"n": "2", "name": "TRIG"},
+        {"n": "3", "name": "OUT"},
+        {"n": "4", "name": "RESET"},
+        {"n": "5", "name": "CONT"},
+        {"n": "6", "name": "THRES"},
+        {"n": "7", "name": "DISCH"},
+        {"n": "8", "name": "VCC"}
+      ]
+    },
+    {
+      "id": "soic-8",
+      "label": "SOIC-8",
+      "orderable": ["NE555D", "NE555DR", "NE555DG4", "NE555DRG4"],
+      "marking": ["NE555"],
+      "package": {"family": "dual", "name": "SOIC-8", "count": 8, "body_mm": [4.9, 3.91], "pitch_mm": 1.27},
+      "pins": [
+        {"n": "1", "name": "GND"},
+        {"n": "2", "name": "TRIG"},
+        {"n": "3", "name": "OUT"},
+        {"n": "4", "name": "RESET"},
+        {"n": "5", "name": "CONT"},
+        {"n": "6", "name": "THRES"},
+        {"n": "7", "name": "DISCH"},
+        {"n": "8", "name": "VCC"}
+      ]
+    }
+  ],
+  "specs": [
+    {"key": "vcc", "label": "Supply voltage", "min": 4.5, "max": 16, "unit": "V"},
+    {"key": "iout", "label": "Output current", "max": 200, "unit": "mA"},
+    {"key": "vthres", "label": "Threshold (5 V)", "typ": 3.3, "unit": "V"},
+    {"key": "vtrig", "label": "Trigger (5 V)", "typ": 1.67, "unit": "V"},
+    {"key": "ta", "label": "Ambient temp", "min": 0, "max": 70, "unit": "C"}
+  ],
+  "calculators": [
+    {"type": "ne555-astable", "vin_min": 4.5, "vin_max": 16, "notes": ["Bypass CONT (pin 5) to GND with 10 nF", "Duty cycle is always greater than 50% in standard astable topology"]}
+  ],
+  "provenance": {"status": "ai", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["pin table verified from TI SLFS022K page 3"]}
+}

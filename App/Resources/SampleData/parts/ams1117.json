@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "ams1117",
+  "name": "AMS1117",
+  "manufacturer": "Advanced Monolithic Systems",
+  "category": "ldo",
+  "summary": "1 A low-dropout linear regulator, fixed and adjustable versions",
+  "aliases": ["AMS1117-3.3", "AMS1117-5.0", "AMS1117-ADJ", "AMS1117-1.8", "AMS1117-2.5", "AMS1117-1.5", "LM1117"],
+  "popularity": 92,
+  "datasheet": {"url": "https://www.advanced-monolithic.com/pdf/ds1117.pdf", "doc": "DS1117"},
+  "pins": {
+    "ADJ/GND": {"type": "ground", "desc": "Ground for fixed-voltage versions (1.5 V, 1.8 V, 2.5 V, 3.3 V, 5.0 V), or feedback adjust pin on AMS1117-ADJ."},
+    "VOUT": {"type": "output", "desc": "Regulated output voltage, internally connected to the large top tab. Requires 22 uF output capacitor."},
+    "VIN": {"type": "power", "desc": "Unregulated input supply voltage, up to 15 V maximum."}
+  },
+  "variants": [
+    {
+      "id": "sot223",
+      "label": "SOT-223",
+      "orderable": ["AMS1117-3.3", "AMS1117-5.0", "AMS1117-ADJ", "AMS1117-1.8", "AMS1117-2.5"],
+      "marking": ["AMS1117", "1117-3.3", "1117-5.0"],
+      "note": "Top tab is tied to VOUT (pin 2), not GND. Do not connect the tab to a ground plane.",
+      "package": {"family": "single", "name": "SOT-223", "count": 3, "body_mm": [6.5, 3.5], "pitch_mm": 2.3, "exposed_pad": "VOUT"},
+      "pins": [
+        {"n": "1", "name": "ADJ/GND"},
+        {"n": "2", "name": "VOUT"},
+        {"n": "3", "name": "VIN"}
+      ]
+    }
+  ],
+  "specs": [
+    {"key": "vin", "label": "Input voltage", "max": 15, "unit": "V"},
+    {"key": "vout", "label": "Output options", "text": "ADJ, 1.5-5.0", "unit": "V"},
+    {"key": "iout", "label": "Output current", "max": 1, "unit": "A"},
+    {"key": "vdo", "label": "Dropout at 1 A", "typ": 1.1, "max": 1.3, "unit": "V"},
+    {"key": "vref", "label": "Reference voltage", "typ": 1.25, "unit": "V"},
+    {"key": "iq", "label": "Quiescent current", "typ": 5, "max": 10, "unit": "mA"}
+  ],
+  "calculators": [
+    {"type": "lm317-adj", "vref": 1.25, "vin_min": 2.7, "vin_max": 15, "r_top": "R1", "r_bottom": "R2", "iadj_ua": 50, "notes": ["For AMS1117-ADJ; fixed versions connect pin 1 directly to GND", "Use 22 uF tantalum or equivalent ESR capacitor on VOUT"]}
+  ],
+  "provenance": {"status": "ai", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["SOT-223 pinout and specs verified against AMS1117 datasheet"]}
+}

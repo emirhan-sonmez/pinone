@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "ch340g",
+  "name": "CH340G",
+  "manufacturer": "WCH",
+  "category": "usb",
+  "summary": "USB 2.0 full-speed to UART serial bridge IC with modem control",
+  "aliases": ["CH340", "CH340G-SOP16"],
+  "popularity": 88,
+  "datasheet": {"url": "https://www.wch-ic.com/downloads/CH340DS1_PDF.html", "doc": "CH340DS1"},
+  "pins": {
+    "GND": {"type": "ground", "desc": "Common ground and USB ground reference."},
+    "TXD": {"type": "output", "desc": "Asynchronous serial data transmit output (connect to MCU RX)."},
+    "RXD": {"type": "input", "desc": "Asynchronous serial data receive input (connect to MCU TX)."},
+    "V3": {"type": "power", "desc": "3.3 V USB PHY supply. Decouple to GND with 100 nF at 5 V supply, or tie to VCC at 3.3 V supply."},
+    "UD+": {"type": "io", "desc": "USB full-speed D+ differential data line (internal pull-up included)."},
+    "UD-": {"type": "io", "desc": "USB full-speed D- differential data line."},
+    "XI": {"type": "clock", "desc": "12 MHz crystal oscillator input with load capacitor to GND."},
+    "XO": {"type": "clock", "desc": "12 MHz crystal oscillator inverted output with load capacitor to GND."},
+    "CTS#": {"type": "input", "desc": "MODEM Clear To Send input, active low."},
+    "DSR#": {"type": "input", "desc": "MODEM Data Set Ready input, active low."},
+    "RI#": {"type": "input", "desc": "MODEM Ring Indicator input, active low."},
+    "DCD#": {"type": "input", "desc": "MODEM Data Carrier Detect input, active low."},
+    "DTR#": {"type": "output", "desc": "MODEM Data Terminal Ready output, active low."},
+    "RTS#": {"type": "output", "desc": "MODEM Request To Send output, active low."},
+    "R232": {"type": "input", "desc": "Auxiliary RS232 enable, active high with internal pull-down. Leave open or tie low for UART."},
+    "VCC": {"type": "power", "desc": "Positive supply input, 3.3 V or 5 V. Decouple with 100 nF to GND."}
+  },
+  "variants": [
+    {
+      "id": "soic-16",
+      "label": "SOIC-16",
+      "orderable": ["CH340G"],
+      "marking": ["CH340G"],
+      "note": "Requires external 12 MHz crystal on XI/XO. At 5 V, decouple V3 to GND with 100 nF; at 3.3 V, connect V3 to VCC.",
+      "package": {"family": "dual", "name": "SOIC-16", "count": 16, "body_mm": [9.9, 3.9], "pitch_mm": 1.27},
+      "pins": [
+        {"n": "1", "name": "GND"},
+        {"n": "2", "name": "TXD"},
+        {"n": "3", "name": "RXD"},
+        {"n": "4", "name": "V3"},
+        {"n": "5", "name": "UD+"},
+        {"n": "6", "name": "UD-"},
+        {"n": "7", "name": "XI"},
+        {"n": "8", "name": "XO"},
+        {"n": "9", "name": "CTS#"},
+        {"n": "10", "name": "DSR#"},
+        {"n": "11", "name": "RI#"},
+        {"n": "12", "name": "DCD#"},
+        {"n": "13", "name": "DTR#"},
+        {"n": "14", "name": "RTS#"},
+        {"n": "15", "name": "R232"},
+        {"n": "16", "name": "VCC"}
+      ]
+    }
+  ],
+  "specs": [
+    {"key": "vcc", "label": "Supply voltage", "min": 3.3, "max": 5.3, "unit": "V"},
+    {"key": "baud", "label": "Max baud rate", "max": 2, "unit": "Mbps"},
+    {"key": "xtal", "label": "Crystal frequency", "typ": 12, "unit": "MHz"},
+    {"key": "usb", "label": "USB speed", "text": "Full Speed 12M", "unit": ""}
+  ],
+  "provenance": {"status": "ai", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["SOP-16 pinout verified against WCH CH340DS1 CH340G table"]}
+}
