@@ -82,8 +82,8 @@ private struct FeedbackDividerCalculatorCard: View {
                         accent: false
                     )
                 }
-            case .failure(let message):
-                Text(message)
+            case .failure(let failure):
+                Text(failure.message)
                     .font(.caption)
                     .foregroundStyle(Palette.warning)
             }
@@ -176,8 +176,8 @@ private struct LM317CalculatorCard: View {
                         accent: false
                     )
                 }
-            case .failure(let message):
-                Text(message)
+            case .failure(let failure):
+                Text(failure.message)
                     .font(.caption)
                     .foregroundStyle(Palette.warning)
             }
@@ -253,8 +253,8 @@ private struct NE555AstableCalculatorCard: View {
                         accent: false
                     )
                 }
-            case .failure(let message):
-                Text(message)
+            case .failure(let failure):
+                Text(failure.message)
                     .font(.caption)
                     .foregroundStyle(Palette.warning)
             }
