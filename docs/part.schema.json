@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pinone.app/schema/part.schema.json",
+  "title": "Pin One part record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "manufacturer", "category", "summary", "aliases", "datasheet", "pins", "variants", "specs", "provenance"],
+  "properties": {
+    "schema": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 64},
+    "manufacturer": {"type": "string", "minLength": 1, "maxLength": 80},
+    "category": {"$ref": "#/$defs/category"},
+    "summary": {"type": "string", "minLength": 5, "maxLength": 90},
+    "aliases": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 64}, "uniqueItems": true},
+    "popularity": {"type": "integer", "minimum": 0, "maximum": 100},
+    "datasheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": {"type": "string", "pattern": "^https://"},
+        "doc": {"type": "string", "maxLength": 40},
+        "rev": {"type": "string", "maxLength": 20},
+        "date": {"type": "string", "pattern": "^[0-9]{4}(-[0-9]{2})?$"}
+      }
+    },
+    "pins": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/pinName"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "desc"],
+        "properties": {
+          "type": {"$ref": "#/$defs/pinType"},
+          "desc": {"type": "string", "minLength": 2, "maxLength": 240}
+        }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "package", "pins"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+          "label": {"type": "string", "minLength": 1, "maxLength": 40},
+          "orderable": {"type": "array", "items": {"type": "string", "maxLength": 64}, "uniqueItems": true},
+          "marking": {"type": "array", "items": {"type": "string", "maxLength": 16}, "uniqueItems": true},
+          "note": {"type": "string", "maxLength": 200},
+          "package": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["family", "name", "count"],
+            "properties": {
+              "family": {"$ref": "#/$defs/packageFamily"},
+              "name": {"type": "string", "minLength": 1, "maxLength": 40},
+              "count": {"type": "integer", "minimum": 1, "maximum": 2500},
+              "body_mm": {"type": "array", "items": {"type": "number", "exclusiveMinimum": 0}, "minItems": 2, "maxItems": 2},
+              "pitch_mm": {"type": "number", "exclusiveMinimum": 0},
+              "exposed_pad": {"$ref": "#/$defs/pinName"},
+              "grid": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2}
+            }
+          },
+          "pins": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["n", "name"],
+              "properties": {
+                "n": {"type": "string", "pattern": "^([0-9]{1,4}|[A-HJ-NPR-Y]{1,2}[0-9]{1,2})$"},
+                "name": {"$ref": "#/$defs/pinName"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "specs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "unit"],
+        "properties": {
+          "key": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"},
+          "label": {"type": "string", "minLength": 1, "maxLength": 32},
+          "min": {"type": "number"},
+          "typ": {"type": "number"},
+          "max": {"type": "number"},
+          "text": {"type": "string", "maxLength": 24},
+          "unit": {"type": "string", "maxLength": 8}
+        },
+        "anyOf": [{"required": ["min"]}, {"required": ["typ"]}, {"required": ["max"]}, {"required": ["text"]}]
+      }
+    },
+    "calculators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {"enum": ["fb-divider", "lm317-adj", "ne555-astable", "rc-filter"]},
+          "vref": {"type": "number", "exclusiveMinimum": 0},
+          "vin_min": {"type": "number"},
+          "vin_max": {"type": "number"},
+          "r_top": {"type": "string", "maxLength": 8},
+          "r_bottom": {"type": "string", "maxLength": 8},
+          "iadj_ua": {"type": "number"},
+          "notes": {"type": "array", "items": {"type": "string", "maxLength": 160}}
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "extractor", "extracted_at"],
+      "properties": {
+        "status": {"enum": ["ai", "crosschecked", "verified"]},
+        "extractor": {"type": "string", "maxLength": 60},
+        "extracted_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "checks": {"type": "array", "items": {"type": "string", "maxLength": 120}}
+      }
+    }
+  },
+  "$defs": {
+    "pinName": {"type": "string", "pattern": "^[A-Za-z0-9_+\\-/#~.()\\[\\]]{1,24}$"},
+    "pinType": {"enum": ["power", "ground", "input", "output", "io", "analog", "switch", "clock", "nc", "thermal", "other"]},
+    "packageFamily": {"enum": ["dual", "quad", "sot", "single", "grid"]},
+    "category": {"enum": [
+      "buck-converter", "boost-converter", "buck-boost", "ldo", "linear-regulator", "voltage-reference", "pmic", "battery-charger", "load-switch",
+      "gate-driver", "motor-driver", "led-driver", "opamp", "comparator", "instrumentation-amp", "audio-amp", "adc", "dac",
+      "microcontroller", "fpga", "memory", "interface", "usb", "can", "rs485", "ethernet", "rf", "sensor", "timer", "logic",
+      "level-shifter", "mux-switch", "esd-protection", "optocoupler", "transistor", "mosfet", "diode", "clock", "other"
+    ]}
+  }
+}

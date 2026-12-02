@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "id": "ap3428",
+  "name": "AP3428/A",
+  "manufacturer": "Diodes Incorporated",
+  "category": "buck-converter",
+  "summary": "1 A synchronous buck converter, 1.5 MHz",
+  "aliases": ["AP3428", "AP3428A", "AP3428KTTR-G1", "AP3428AKTTR-G1", "AP3428DNTR-G1", "AP3428WT-7", "AP3428AWT-7"],
+  "popularity": 40,
+  "datasheet": {"url": "https://www.diodes.com/assets/Datasheets/AP3428_A.pdf", "doc": "DS37417", "rev": "6-2", "date": "2026-04"},
+  "pins": {
+    "EN": {"type": "input", "desc": "Enable. Above 1.5 V turns the chip on, below 0.4 V shuts it down (under 1 uA)."},
+    "GND": {"type": "ground", "desc": "Ground."},
+    "LX": {"type": "switch", "desc": "Switch node, drains of the internal main and synchronous MOSFETs. Connect to the inductor."},
+    "VIN": {"type": "power", "desc": "Supply input, 2.5 V to 5.5 V. Bypass with 10 uF ceramic close to the pin."},
+    "FB": {"type": "analog", "desc": "Feedback to the error amplifier, regulates to 0.6 V. Resistor divider from VOUT."},
+    "NC": {"type": "nc", "desc": "No connection."}
+  },
+  "variants": [
+    {
+      "id": "tsot25",
+      "label": "AP3428 TSOT25",
+      "orderable": ["AP3428KTTR-G1", "AP3428WT-7"],
+      "marking": ["L2H", "BC"],
+      "package": {"family": "sot", "name": "TSOT25", "count": 5},
+      "pins": [{"n": "1", "name": "EN"}, {"n": "2", "name": "GND"}, {"n": "3", "name": "LX"}, {"n": "4", "name": "VIN"}, {"n": "5", "name": "FB"}]
+    },
+    {
+      "id": "a-tsot25",
+      "label": "AP3428A TSOT25",
+      "orderable": ["AP3428AKTTR-G1", "AP3428AWT-7"],
+      "marking": ["L2J", "BD"],
+      "note": "Different pin order from AP3428 in the same package.",
+      "package": {"family": "sot", "name": "TSOT25", "count": 5},
+      "pins": [{"n": "1", "name": "VIN"}, {"n": "2", "name": "GND"}, {"n": "3", "name": "EN"}, {"n": "4", "name": "FB"}, {"n": "5", "name": "LX"}]
+    },
+    {
+      "id": "udfn2020-6",
+      "label": "U-DFN2020-6",
+      "orderable": ["AP3428DNTR-G1"],
+      "marking": ["CQ"],
+      "package": {"family": "dual", "name": "U-DFN2020-6", "count": 6, "body_mm": [2, 2], "exposed_pad": "GND"},
+      "pins": [{"n": "1", "name": "NC"}, {"n": "2", "name": "EN"}, {"n": "3", "name": "VIN"}, {"n": "4", "name": "LX"}, {"n": "5", "name": "GND"}, {"n": "6", "name": "FB"}]
+    }
+  ],
+  "specs": [
+    {"key": "vin", "label": "Input voltage", "min": 2.5, "max": 5.5, "unit": "V"},
+    {"key": "vout", "label": "Output voltage", "min": 0.6, "text": "0.6 V to VIN", "unit": "V"},
+    {"key": "iout", "label": "Output current", "max": 1, "unit": "A"},
+    {"key": "fsw", "label": "Switching frequency", "typ": 1.5, "unit": "MHz"},
+    {"key": "vref", "label": "Feedback voltage", "min": 0.588, "typ": 0.6, "max": 0.612, "unit": "V"},
+    {"key": "iq", "label": "Quiescent current", "typ": 40, "unit": "uA"},
+    {"key": "ishdn", "label": "Shutdown current", "typ": 0.1, "max": 1, "unit": "uA"},
+    {"key": "ilim", "label": "Peak current limit", "min": 1.3, "unit": "A"}
+  ],
+  "calculators": [
+    {"type": "fb-divider", "vref": 0.6, "vin_min": 2.5, "vin_max": 5.5, "r_top": "R1", "r_bottom": "R2", "notes": ["L = 2.2 uH, CIN = COUT = 10 uF", "22 pF across R1"]}
+  ],
+  "provenance": {"status": "verified", "extractor": "claude-manual", "extracted_at": "2026-12-02", "checks": ["pin table read from DS37417 Rev. 6-2 page 2"]}
+}
