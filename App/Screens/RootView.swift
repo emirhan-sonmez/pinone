@@ -14,8 +14,8 @@ struct RootView: View {
         NavigationStack(path: $path) {
             SearchScreen(
                 model: model,
-                onSelectPart: { partId in
-                    path.append(.detail(partId: partId, variantId: nil, pinName: nil, scrollTarget: nil))
+                onSelectPart: { partId, variantId, pinName in
+                    path.append(.detail(partId: partId, variantId: variantId, pinName: pinName, scrollTarget: nil))
                 },
                 onOpenSettings: {
                     path.append(.settings)
@@ -40,6 +40,10 @@ struct RootView: View {
         .task {
             await model.loadIndexIfNeeded()
             applyDemoRouteIfNeeded()
+            if model.demoConfig.isDemo && model.demoConfig.screen != .detail {
+                try? await Task.sleep(for: .milliseconds(150))
+                model.markDemoReady()
+            }
         }
     }
 

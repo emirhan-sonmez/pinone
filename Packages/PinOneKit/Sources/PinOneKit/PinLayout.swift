@@ -143,6 +143,8 @@ public struct PinoutGeometry: Sendable, Hashable {
     public let pinPitch: Double
     public let family: PackageFamily
 
+    public var hasPin1Dot: Bool { pin1DotRadius > 0 }
+
     public init(
         bounds: PinRect,
         bodyRect: PinRect,
@@ -648,7 +650,7 @@ public enum PinLayout {
             bounds: bounds,
             bodyRect: bodyRect,
             pin1DotCenter: PinPoint(x: bodyRect.minX + 0.52, y: bodyRect.minY + 0.52),
-            pin1DotRadius: 0.16,
+            pin1DotRadius: 0.0,
             markingCenter: PinPoint(x: bodyRect.midX, y: bodyRect.minY + bodyHeight * 0.44),
             pins: placements,
             exposedPad: exposedPad,

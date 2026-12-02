@@ -8,11 +8,34 @@ public enum PartStoreError: Error, Sendable, Equatable {
 }
 
 public protocol PartStore: Sendable {
+    var isLocalBundled: Bool { get }
     func index() async throws -> [IndexEntry]
     func part(id: String) async throws -> PartRecord
+    func parts(ids: [String]) async -> [String: PartRecord]
+    func preloadAllParts() async throws -> [String: PartRecord]
+}
+
+public extension PartStore {
+    var isLocalBundled: Bool { false }
+
+    func parts(ids: [String]) async -> [String: PartRecord] {
+        var result: [String: PartRecord] = [:]
+        var seen: Set<String> = []
+        for id in ids where seen.insert(id).inserted {
+            if let record = try? await part(id: id) {
+                result[id] = record
+            }
+        }
+        return result
+    }
+
+    func preloadAllParts() async throws -> [String: PartRecord] {
+        [:]
+    }
 }
 
 public actor BundledPartStore: PartStore {
+    public nonisolated var isLocalBundled: Bool { true }
     private let rootDirectory: URL
     private let decoder: JSONDecoder
     private var cachedIndex: [IndexEntry]?
@@ -73,6 +96,26 @@ public actor BundledPartStore: PartStore {
         } catch {
             throw PartStoreError.decodingFailed("\(id).json: \(error.localizedDescription)")
         }
+    }
+
+    public func parts(ids: [String]) async -> [String: PartRecord] {
+        var result: [String: PartRecord] = [:]
+        result.reserveCapacity(ids.count)
+        var seen: Set<String> = []
+        for id in ids where seen.insert(id).inserted {
+            if let record = try? await part(id: id) {
+                result[id] = record
+            }
+        }
+        return result
+    }
+
+    public func preloadAllParts() async throws -> [String: PartRecord] {
+        let entries = try await index()
+        for entry in entries where cachedParts[entry.id] == nil {
+            _ = try await part(id: entry.id)
+        }
+        return cachedParts
     }
 
     public func clearCache() {

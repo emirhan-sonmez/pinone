@@ -154,6 +154,36 @@ struct PinLayoutTests {
         #expect(geo.pins[0].labelRotationDegrees == -90.0)
         #expect(geo.exposedPad?.style == .topTab)
         #expect(geo.exposedPad!.rect.maxY <= geo.bodyRect.minY + 1e-9)
+        #expect(!geo.hasPin1Dot)
+        #expect(geo.pin1DotRadius == 0.0)
+
+        let to92 = PartVariant(
+            id: "to92",
+            label: "TO-92",
+            package: PackageSpec(family: .single, name: "TO-92", count: 3),
+            pins: [
+                VariantPin(n: "1", name: "E"),
+                VariantPin(n: "2", name: "B"),
+                VariantPin(n: "3", name: "C")
+            ]
+        )
+        let to92Geo = PinLayout.layout(for: to92)
+        #expect(!to92Geo.hasPin1Dot)
+        #expect(to92Geo.exposedPad == nil)
+
+        let sot223 = PartVariant(
+            id: "sot223",
+            label: "SOT-223",
+            package: PackageSpec(family: .single, name: "SOT-223", count: 3, exposedPad: "OUT"),
+            pins: [
+                VariantPin(n: "1", name: "ADJ"),
+                VariantPin(n: "2", name: "OUT"),
+                VariantPin(n: "3", name: "IN")
+            ]
+        )
+        let sot223Geo = PinLayout.layout(for: sot223)
+        #expect(!sot223Geo.hasPin1Dot)
+        #expect(sot223Geo.exposedPad?.style == .topTab)
     }
 
     @Test("Grid package places balls with row and column axis labels")

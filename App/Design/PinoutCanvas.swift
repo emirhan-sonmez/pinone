@@ -36,7 +36,7 @@ struct PinoutCanvas: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let transform = CanvasTransform(size: proxy.size, bounds: geometry.bounds, padding: style == .detail ? 10 : 4)
+            let transform = CanvasTransform(size: proxy.size, bounds: geometry.bounds, padding: style == .detail ? 10 : 6)
             ZStack {
                 Canvas { context, _ in
                     drawPinout(in: &context, transform: transform)
@@ -57,13 +57,6 @@ struct PinoutCanvas: View {
                 }
             }
         }
-        .aspectRatio(aspectRatio, contentMode: .fit)
-    }
-
-    private var aspectRatio: CGFloat {
-        let w = max(geometry.bounds.width, 0.01)
-        let h = max(geometry.bounds.height, 0.01)
-        return CGFloat(w / h)
     }
 
     private func handleTap(at location: CGPoint, transform: CanvasTransform, onSelectPin: (String) -> Void) {
@@ -160,16 +153,18 @@ struct PinoutCanvas: View {
 
     private func drawPinout(in context: inout GraphicsContext, transform: CanvasTransform) {
         let isDetail = style == .detail
+        let isCompactOutlineOnly = !isDetail && geometry.pins.count > 32
+        let showCompactLabels = !isDetail && !isCompactOutlineOnly
         let bodyRect = transform.rect(geometry.bodyRect)
         let pitchPx = CGFloat(geometry.pinPitch) * transform.scale
-        let strokeWidth: CGFloat = isDetail ? 1.8 : 1.1
+        let strokeWidth: CGFloat = isDetail ? 1.8 : 1.25
 
         if let pad = geometry.exposedPad, pad.style == .topTab {
             drawTopTab(pad, in: &context, transform: transform, strokeWidth: strokeWidth, pitchPx: pitchPx)
         }
 
         let bodyCorner = min(bodyRect.width, bodyRect.height) * (geometry.family == .quad ? 0.03 : 0.045)
-        let bodyPath = Path(roundedRect: bodyRect, cornerRadius: max(2, min(bodyCorner, isDetail ? 8 : 3)))
+        let bodyPath = Path(roundedRect: bodyRect, cornerRadius: max(2, min(bodyCorner, isDetail ? 8 : 4)))
         context.fill(bodyPath, with: .color(Color(red: 0.03, green: 0.03, blue: 0.04)))
         context.stroke(bodyPath, with: .color(Palette.bodyOutline), lineWidth: strokeWidth)
 
@@ -183,13 +178,16 @@ struct PinoutCanvas: View {
             drawMarking(in: &context, transform: transform, bodyRect: bodyRect)
         }
 
+        if isCompactOutlineOnly {
+            drawCompactPinCount(in: &context, bodyRect: bodyRect)
+        }
+
         if isDetail && !geometry.gridAxisLabels.isEmpty {
             drawGridAxisLabels(in: &context, transform: transform, pitchPx: pitchPx)
         }
 
         let numberFontSize = computeNumberFontSize(pitchPx: pitchPx)
-        let labelFontSize = computeLabelFontSize(pitchPx: pitchPx)
-        let showCompactLabels = !isDetail && geometry.pins.count <= 6 && pitchPx >= 7
+        let labelFontSize = isDetail ? computeLabelFontSize(pitchPx: pitchPx) : computeCompactLabelFontSize(pitchPx: pitchPx)
 
         for pin in geometry.pins {
             let isSelected = isDetail && selectedPinName == pin.pinName
@@ -201,6 +199,7 @@ struct PinoutCanvas: View {
                     ballRect: stubRect,
                     isSelected: isSelected,
                     isDetail: isDetail,
+                    showCompactLabel: showCompactLabels,
                     in: &context
                 )
             } else {
@@ -218,7 +217,7 @@ struct PinoutCanvas: View {
                     drawPinLabel(
                         pin: pin,
                         isSelected: isSelected,
-                        fontSize: isDetail ? labelFontSize : max(6.0, pitchPx * 0.48),
+                        fontSize: labelFontSize,
                         isDetail: isDetail,
                         transform: transform,
                         in: &context
@@ -301,11 +300,23 @@ struct PinoutCanvas: View {
     }
 
     private func drawPin1Dot(in context: inout GraphicsContext, transform: CanvasTransform) {
+        guard geometry.family != .single, geometry.hasPin1Dot else { return }
         let center = transform.point(geometry.pin1DotCenter)
-        let radius = max(style == .detail ? 2.6 : 1.3, CGFloat(geometry.pin1DotRadius) * transform.scale)
+        let radius = max(style == .detail ? 2.6 : 1.4, CGFloat(geometry.pin1DotRadius) * transform.scale)
         let dotRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         let pin1Selected = style == .detail && geometry.pins.first(where: { $0.pinNumber == "1" || $0.pinNumber == "A1" })?.pinName == selectedPinName
         context.fill(Path(ellipseIn: dotRect), with: .color(pin1Selected ? Palette.neonRed : Color.white))
+    }
+
+    private func drawCompactPinCount(in context: inout GraphicsContext, bodyRect: CGRect) {
+        let label = "\(variant.package.count) PINS"
+        let widthBased = (bodyRect.width * 0.78) / (CGFloat(label.count) * 0.62)
+        let heightBased = bodyRect.height * 0.22
+        let fontSize = max(8.0, min(13.0, min(widthBased, heightBased)))
+        let text = Text(label)
+            .font(.system(size: fontSize, weight: .semibold, design: .monospaced))
+            .foregroundColor(Palette.secondaryText)
+        context.draw(context.resolve(text), at: CGPoint(x: bodyRect.midX, y: bodyRect.midY), anchor: .center)
     }
 
     private func drawMarking(in context: inout GraphicsContext, transform: CanvasTransform, bodyRect: CGRect) {
@@ -384,22 +395,30 @@ struct PinoutCanvas: View {
             anchor = .center
         }
 
-        context.drawLayer { layer in
-            if isDetail {
+        if isDetail {
+            context.drawLayer { layer in
                 layer.addFilter(
                     .shadow(
                         color: Palette.neonRed.opacity(isSelected ? 0.95 : 0.55),
                         radius: isSelected ? 7.5 : 3.2
                     )
                 )
+                if pin.labelRotationDegrees != 0 {
+                    layer.translateBy(x: pt.x, y: pt.y)
+                    layer.rotate(by: .degrees(pin.labelRotationDegrees))
+                    layer.draw(resolved, at: .zero, anchor: anchor)
+                } else {
+                    layer.draw(resolved, at: pt, anchor: anchor)
+                }
             }
-            if pin.labelRotationDegrees != 0 {
+        } else if pin.labelRotationDegrees != 0 {
+            context.drawLayer { layer in
                 layer.translateBy(x: pt.x, y: pt.y)
                 layer.rotate(by: .degrees(pin.labelRotationDegrees))
                 layer.draw(resolved, at: .zero, anchor: anchor)
-            } else {
-                layer.draw(resolved, at: pt, anchor: anchor)
             }
+        } else {
+            context.draw(resolved, at: pt, anchor: anchor)
         }
     }
 
@@ -408,6 +427,7 @@ struct PinoutCanvas: View {
         ballRect: CGRect,
         isSelected: Bool,
         isDetail: Bool,
+        showCompactLabel: Bool,
         in context: inout GraphicsContext
     ) {
         let path = Path(ellipseIn: ballRect)
@@ -445,6 +465,16 @@ struct PinoutCanvas: View {
                     anchor: .center
                 )
             }
+        } else if showCompactLabel {
+            let nameSize = max(5.5, min(10.0, ballRect.width * 0.30))
+            let nameText = Text(pin.pinName)
+                .font(.system(size: nameSize, weight: .semibold, design: .monospaced))
+                .foregroundColor(Palette.neonRed)
+            context.draw(
+                context.resolve(nameText),
+                at: CGPoint(x: ballRect.midX, y: ballRect.midY),
+                anchor: .center
+            )
         }
     }
 
@@ -468,6 +498,52 @@ struct PinoutCanvas: View {
         default:
             return max(8.5, min(15.0, pitchPx * 0.50))
         }
+    }
+
+    private func computeCompactLabelFontSize(pitchPx: CGFloat) -> CGFloat {
+        switch geometry.family {
+        case .quad:
+            return max(4.8, min(8.5, pitchPx * 0.68))
+        case .single:
+            return max(7.5, min(10.5, pitchPx * 0.66))
+        case .sot:
+            return max(7.0, min(11.0, pitchPx * 0.48))
+        case .dual:
+            return max(5.5, min(10.5, pitchPx * 0.62))
+        case .grid:
+            return max(5.5, min(10.0, pitchPx * 0.30))
+        }
+    }
+}
+
+struct PinoutSkeletonView: View {
+    var body: some View {
+        Canvas { context, size in
+            let bodyHeight = min(size.height * 0.62, 110)
+            let bodyWidth = min(size.width * 0.30, max(54, bodyHeight * 0.82))
+            let bodyRect = CGRect(
+                x: (size.width - bodyWidth) * 0.5,
+                y: (size.height - bodyHeight) * 0.5,
+                width: bodyWidth,
+                height: bodyHeight
+            )
+            let bodyPath = Path(roundedRect: bodyRect, cornerRadius: 5)
+            context.fill(bodyPath, with: .color(Color.white.opacity(0.03)))
+            context.stroke(bodyPath, with: .color(Color.white.opacity(0.16)), lineWidth: 1.2)
+
+            let stubLength: CGFloat = min(14, max(8, bodyWidth * 0.18))
+            let stubHeight: CGFloat = 4
+            let rows = 4
+            for i in 0..<rows {
+                let frac = (CGFloat(i) + 0.5) / CGFloat(rows)
+                let cy = bodyRect.minY + bodyRect.height * frac
+                let leftStub = CGRect(x: bodyRect.minX - stubLength, y: cy - stubHeight * 0.5, width: stubLength, height: stubHeight)
+                let rightStub = CGRect(x: bodyRect.maxX, y: cy - stubHeight * 0.5, width: stubLength, height: stubHeight)
+                context.fill(Path(roundedRect: leftStub, cornerRadius: 1), with: .color(Color.white.opacity(0.12)))
+                context.fill(Path(roundedRect: rightStub, cornerRadius: 1), with: .color(Color.white.opacity(0.12)))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

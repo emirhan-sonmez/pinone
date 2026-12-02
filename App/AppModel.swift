@@ -44,7 +44,9 @@ final class AppModel {
     var favoriteIds: [String] = []
 
     private var engine = SearchEngine(entries: [])
-    private var inFlightLoads: Set<String> = []
+    private var inFlightTasks: [String: Task<PartRecord?, Never>] = [:]
+    private var inFlightBatchIds: Set<String> = []
+    private var didWriteReadyMarker = false
 
     init(store: (any PartStore)? = nil, demoConfig: DemoConfig = DemoConfig.parse()) {
         if let store {
@@ -73,13 +75,21 @@ final class AppModel {
         guard !isIndexLoaded else { return }
         do {
             let entries = try await store.index()
+            if store.isLocalBundled {
+                let preloaded = try await store.preloadAllParts()
+                for (id, record) in preloaded {
+                    loadedParts[id] = record
+                }
+            }
             self.indexEntries = entries
             self.entriesById = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
             self.engine = SearchEngine(entries: entries)
             self.isIndexLoaded = true
             self.loadError = nil
             runSearch()
-            await preloadInitialThumbnails()
+            if !store.isLocalBundled {
+                await prefetchBatchNow(ids: initialPrefetchIds())
+            }
         } catch {
             self.loadError = error.localizedDescription
         }
@@ -89,25 +99,49 @@ final class AppModel {
         if let existing = loadedParts[id] {
             return existing
         }
-        if inFlightLoads.contains(id) {
-            return loadedParts[id]
+        if let existingTask = inFlightTasks[id] {
+            return await existingTask.value
         }
-        inFlightLoads.insert(id)
-        defer { inFlightLoads.remove(id) }
-        do {
-            let record = try await store.part(id: id)
+        let storeRef = store
+        let task = Task<PartRecord?, Never> {
+            try? await storeRef.part(id: id)
+        }
+        inFlightTasks[id] = task
+        let record = await task.value
+        inFlightTasks.removeValue(forKey: id)
+        if let record {
             loadedParts[id] = record
-            return record
-        } catch {
-            return nil
         }
+        return record
     }
 
-    func requestThumbnailLoad(id: String) {
-        guard loadedParts[id] == nil, !inFlightLoads.contains(id) else { return }
+    func requestPartIfNeeded(id: String) {
+        guard loadedParts[id] == nil,
+              inFlightTasks[id] == nil,
+              !inFlightBatchIds.contains(id) else {
+            return
+        }
         Task {
             _ = await loadPart(id: id)
         }
+    }
+
+    func prefetchParts(ids: [String]) {
+        let missing = uniqueMissingIds(ids)
+        guard !missing.isEmpty else { return }
+        Task {
+            await prefetchBatchNow(ids: missing)
+        }
+    }
+
+    func markDemoReady() {
+        guard demoConfig.isDemo, !didWriteReadyMarker else { return }
+        didWriteReadyMarker = true
+        guard let marker = demoConfig.readyMarker else { return }
+        let directory = FileManager.default.temporaryDirectory
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let fileURL = directory.appendingPathComponent("pinone-ready-\(marker)")
+        try? Data("ready\n".utf8).write(to: fileURL, options: .atomic)
     }
 
     func recordRecent(id: String) {
@@ -151,6 +185,10 @@ final class AppModel {
     }
 
     private func runSearch() {
+        guard isIndexLoaded else {
+            searchResults = []
+            return
+        }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             searchResults = []
@@ -158,24 +196,63 @@ final class AppModel {
         }
         let hits = engine.search(trimmed, limit: 40)
         searchResults = hits
-        for hit in hits.prefix(8) {
-            requestThumbnailLoad(id: hit.entry.id)
+        if !store.isLocalBundled {
+            let batchIds = Array(hits.prefix(10).map(\.entry.id))
+            prefetchParts(ids: batchIds)
         }
     }
 
-    private func preloadInitialThumbnails() async {
-        var idsToLoad: [String] = []
-        if let demoPart = demoConfig.partId {
-            idsToLoad.append(demoPart)
+    private func prefetchBatchNow(ids: [String]) async {
+        let missing = uniqueMissingIds(ids)
+        guard !missing.isEmpty else { return }
+        for id in missing {
+            inFlightBatchIds.insert(id)
         }
-        idsToLoad.append(contentsOf: searchResults.prefix(8).map(\.entry.id))
-        idsToLoad.append(contentsOf: favoriteIds.prefix(6))
-        idsToLoad.append(contentsOf: recentIds.prefix(6))
-        idsToLoad.append(contentsOf: indexEntries.prefix(10).map(\.id))
+        let batch = await store.parts(ids: missing)
+        for id in missing {
+            inFlightBatchIds.remove(id)
+        }
+        for (id, record) in batch {
+            loadedParts[id] = record
+        }
+    }
 
+    private func uniqueMissingIds(_ ids: [String]) -> [String] {
         var seen: Set<String> = []
-        for id in idsToLoad where seen.insert(id).inserted {
-            _ = await loadPart(id: id)
+        var missing: [String] = []
+        missing.reserveCapacity(ids.count)
+        for id in ids where seen.insert(id).inserted {
+            if loadedParts[id] == nil && inFlightTasks[id] == nil && !inFlightBatchIds.contains(id) {
+                missing.append(id)
+            }
         }
+        return missing
+    }
+
+    private func initialPrefetchIds() -> [String] {
+        var seen: Set<String> = []
+        var ids: [String] = []
+
+        func append(_ id: String) {
+            guard ids.count < 10, seen.insert(id).inserted else { return }
+            ids.append(id)
+        }
+
+        if let demoPart = demoConfig.partId {
+            append(demoPart)
+        }
+        for hit in searchResults.prefix(10) {
+            append(hit.entry.id)
+        }
+        for id in favoriteIds.prefix(10) {
+            append(id)
+        }
+        for id in recentIds.prefix(10) {
+            append(id)
+        }
+        for entry in indexEntries.prefix(10) {
+            append(entry.id)
+        }
+        return ids
     }
 }

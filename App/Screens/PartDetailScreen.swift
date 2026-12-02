@@ -30,7 +30,21 @@ struct PartDetailScreen: View {
         self.initialVariantId = initialVariantId
         self.initialPinName = initialPinName
         self.initialScrollTarget = initialScrollTarget
-        self._part = State(initialValue: model.loadedParts[partId])
+        let cachedPart = model.loadedParts[partId]
+        self._part = State(initialValue: cachedPart)
+        let resolvedVariantId: String?
+        if let cachedPart {
+            if let initialVariantId, cachedPart.variants.contains(where: { $0.id == initialVariantId }) {
+                resolvedVariantId = initialVariantId
+            } else {
+                resolvedVariantId = cachedPart.variants.first?.id
+            }
+        } else {
+            resolvedVariantId = initialVariantId
+        }
+        self._selectedVariantId = State(initialValue: resolvedVariantId)
+        self._selectedPinName = State(initialValue: initialPinName)
+        self._isLoading = State(initialValue: cachedPart == nil)
     }
 
     private var activeVariant: PartVariant? {
@@ -86,6 +100,10 @@ struct PartDetailScreen: View {
                         withAnimation(.easeOut(duration: 0.2)) {
                             scrollProxy.scrollTo(target, anchor: .top)
                         }
+                        if model.demoConfig.isDemo {
+                            try? await Task.sleep(for: .milliseconds(250))
+                            model.markDemoReady()
+                        }
                     }
                 }
             } else if isLoading {
@@ -132,7 +150,9 @@ struct PartDetailScreen: View {
     }
 
     private func loadData() async {
-        isLoading = true
+        if part == nil {
+            isLoading = true
+        }
         if let loaded = await model.loadPart(id: partId) {
             self.part = loaded
             model.recordRecent(id: loaded.id)
@@ -149,6 +169,13 @@ struct PartDetailScreen: View {
             }
         }
         isLoading = false
+        if model.demoConfig.isDemo {
+            let hasScrollTarget = !(initialScrollTarget ?? "").isEmpty && part != nil
+            if !hasScrollTarget {
+                try? await Task.sleep(for: .milliseconds(150))
+                model.markDemoReady()
+            }
+        }
     }
 
     @ViewBuilder
@@ -390,7 +417,7 @@ struct PartDetailScreen: View {
                             .font(.caption)
                             .foregroundStyle(Palette.secondaryText)
                             .lineLimit(1)
-                        Text(formatSpecValue(spec))
+                        Text(spec.formattedValue)
                             .font(.system(.subheadline, design: .monospaced).weight(.semibold))
                             .foregroundStyle(Palette.primaryText)
                             .lineLimit(1)
@@ -407,36 +434,6 @@ struct PartDetailScreen: View {
                 }
             }
         }
-    }
-
-    private func formatSpecValue(_ spec: PartSpec) -> String {
-        if let text = spec.text, !text.isEmpty {
-            if spec.unit.isEmpty || text.hasSuffix(spec.unit) {
-                return text
-            }
-            return "\(text) \(spec.unit)"
-        }
-        let suffix = spec.unit.isEmpty ? "" : " \(spec.unit)"
-        if let minVal = spec.min, let maxVal = spec.max {
-            return "\(trimNum(minVal))–\(trimNum(maxVal))\(suffix)"
-        }
-        if let typVal = spec.typ {
-            return "\(trimNum(typVal))\(suffix)"
-        }
-        if let maxVal = spec.max {
-            return "≤ \(trimNum(maxVal))\(suffix)"
-        }
-        if let minVal = spec.min {
-            return "≥ \(trimNum(minVal))\(suffix)"
-        }
-        return "—"
-    }
-
-    private func trimNum(_ value: Double) -> String {
-        if value == value.rounded() {
-            return String(Int(value))
-        }
-        return String(format: "%g", value)
     }
 
     @ViewBuilder

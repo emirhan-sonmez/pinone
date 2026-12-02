@@ -166,4 +166,54 @@ struct SearchEngineTests {
 
         #expect(maxDurationMs < 80.0, "Slowest query took \(maxDurationMs) ms")
     }
+
+    @Test("Marking and orderable queries preselect matching variant")
+    func variantPreselectionForMarkingAndOrderable() async throws {
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sampleDataDir = packageRoot.appendingPathComponent("App/Resources/SampleData")
+        let store = BundledPartStore(directory: sampleDataDir)
+        let parts = try await store.preloadAllParts()
+
+        let ap3428 = try #require(parts["ap3428"])
+        #expect(ap3428.preferredVariantId(forQuery: "l2j") == "a-tsot25")
+        #expect(ap3428.preferredVariantId(forQuery: "BD") == "a-tsot25")
+        #expect(ap3428.preferredVariantId(forQuery: "l2h") == "tsot25")
+        #expect(ap3428.preferredVariantId(forQuery: "cq") == "udfn2020-6")
+        #expect(ap3428.preferredVariantId(forQuery: "AP3428AKTTR-G1") == "a-tsot25")
+        #expect(ap3428.preferredVariantId(forQuery: "ap3428dntr-g1") == "udfn2020-6")
+        #expect(ap3428.preferredVariantId(forQuery: "AP3428A") == "a-tsot25")
+        #expect(ap3428.preferredVariantId(forQuery: "ap3248") == nil)
+        #expect(ap3428.preferredVariantId(forQuery: "ap3428") == nil)
+
+        let atmega = try #require(parts["atmega328p"])
+        #expect(atmega.preferredVariantId(forQuery: "328p") == "tqfp-32")
+        #expect(atmega.preferredVariantId(forQuery: "ATMEGA328P-AU") == "tqfp-32")
+        #expect(atmega.preferredVariantId(forQuery: "atmega328p-pu") == "dip-28")
+
+        let lm317 = try #require(parts["lm317"])
+        #expect(lm317.preferredVariantId(forQuery: "l3") == "sot223")
+        #expect(lm317.preferredVariantId(forQuery: "LM317DCY") == "sot223")
+        #expect(lm317.preferredVariantId(forQuery: "lm3") == nil)
+
+        let lm358 = try #require(parts["lm358"])
+        #expect(lm358.preferredVariantId(forQuery: "lm358dr") == "soic-8")
+        #expect(lm358.preferredVariantId(forQuery: "358") == "soic-8")
+        #expect(lm358.preferredVariantId(forQuery: "lm3") == nil)
+
+        let lp5907 = try #require(parts["lp5907"])
+        #expect(lp5907.preferredVariantId(forQuery: "llub") == "sot23-5")
+        #expect(lp5907.preferredVariantId(forQuery: "LP5907DBVR") == "sot23-5")
+
+        #expect(SearchMatchKind.exact.isClearLead)
+        #expect(SearchMatchKind.exactMarking.isClearLead)
+        #expect(SearchMatchKind.suffixStripped.isClearLead)
+        #expect(!SearchMatchKind.prefix.isClearLead)
+        #expect(!SearchMatchKind.typo.isClearLead)
+        #expect(!SearchMatchKind.substring.isClearLead)
+    }
 }

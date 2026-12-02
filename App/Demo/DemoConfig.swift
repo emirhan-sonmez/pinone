@@ -14,6 +14,7 @@ struct DemoConfig: Sendable, Equatable {
     let variantId: String?
     let pinName: String?
     let scrollTarget: String?
+    let readyMarker: String?
 
     static func parse(arguments: [String] = ProcessInfo.processInfo.arguments) -> DemoConfig {
         let isDemo = arguments.contains("-demo")
@@ -25,7 +26,8 @@ struct DemoConfig: Sendable, Equatable {
                 partId: nil,
                 variantId: nil,
                 pinName: nil,
-                scrollTarget: nil
+                scrollTarget: nil,
+                readyMarker: nil
             )
         }
 
@@ -36,6 +38,9 @@ struct DemoConfig: Sendable, Equatable {
             return arguments[idx + 1]
         }
 
+        let rawMarker = value(after: "-ready-marker")
+        let sanitizedMarker = rawMarker.flatMap { sanitizeMarker($0) }
+
         let screen = value(after: "-screen").flatMap(DemoScreen.init(rawValue:)) ?? .search
         return DemoConfig(
             isDemo: true,
@@ -44,7 +49,15 @@ struct DemoConfig: Sendable, Equatable {
             partId: value(after: "-part"),
             variantId: value(after: "-variant"),
             pinName: value(after: "-pin"),
-            scrollTarget: value(after: "-scroll")
+            scrollTarget: value(after: "-scroll"),
+            readyMarker: sanitizedMarker
         )
+    }
+
+    private static func sanitizeMarker(_ raw: String) -> String? {
+        let filtered = String(raw.filter { ch in
+            ch.isASCII && (ch.isLetter || ch.isNumber || ch == "-" || ch == "_")
+        })
+        return filtered.isEmpty ? nil : filtered
     }
 }

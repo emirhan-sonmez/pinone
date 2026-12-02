@@ -188,6 +188,33 @@ public struct PartSpec: Codable, Sendable, Hashable, Identifiable {
 
     public var id: String { key }
 
+    public var formattedValue: String {
+        if let text, !text.isEmpty {
+            return text
+        }
+        let suffix = unit.isEmpty ? "" : " \(unit)"
+        if let min, let max {
+            return "\(Self.trimNumber(min))–\(Self.trimNumber(max))\(suffix)"
+        }
+        if let typ {
+            return "\(Self.trimNumber(typ))\(suffix)"
+        }
+        if let max {
+            return "≤ \(Self.trimNumber(max))\(suffix)"
+        }
+        if let min {
+            return "≥ \(Self.trimNumber(min))\(suffix)"
+        }
+        return "—"
+    }
+
+    private static func trimNumber(_ value: Double) -> String {
+        if value == value.rounded() && abs(value) < Double(Int.max) {
+            return String(Int(value))
+        }
+        return String(format: "%g", value)
+    }
+
     public init(
         key: String,
         label: String,
@@ -292,6 +319,71 @@ public struct PartRecord: Codable, Sendable, Hashable, Identifiable {
     public let provenance: PartProvenance
 
     public var effectivePopularity: Int { popularity ?? 0 }
+
+    public func preferredVariant(forQuery query: String) -> PartVariant? {
+        let normalized = SearchNormalizer.normalize(query)
+        guard !normalized.isEmpty else { return nil }
+
+        for variant in variants {
+            if let orderables = variant.orderable {
+                for orderable in orderables where SearchNormalizer.normalize(orderable) == normalized {
+                    return variant
+                }
+            }
+        }
+
+        for variant in variants {
+            if let markings = variant.marking {
+                for marking in markings where SearchNormalizer.normalize(marking) == normalized {
+                    return variant
+                }
+            }
+        }
+
+        if normalized.count >= 4 {
+            var prefixMatch: PartVariant?
+            var prefixCount = 0
+            for variant in variants {
+                let matchesOrderable = (variant.orderable ?? []).contains {
+                    SearchNormalizer.normalize($0).hasPrefix(normalized)
+                }
+                if matchesOrderable {
+                    prefixMatch = variant
+                    prefixCount += 1
+                    if prefixCount > 1 { break }
+                }
+            }
+            if prefixCount == 1 {
+                return prefixMatch
+            }
+
+            let normalizedName = SearchNormalizer.normalize(name)
+            var reverseMatch: PartVariant?
+            var reverseCount = 0
+            for variant in variants {
+                let matchesOrderable = (variant.orderable ?? []).contains { raw in
+                    let normOrderable = SearchNormalizer.normalize(raw)
+                    return normOrderable.count >= 4
+                        && normOrderable != normalizedName
+                        && normalized.hasPrefix(normOrderable)
+                }
+                if matchesOrderable {
+                    reverseMatch = variant
+                    reverseCount += 1
+                    if reverseCount > 1 { break }
+                }
+            }
+            if reverseCount == 1 {
+                return reverseMatch
+            }
+        }
+
+        return nil
+    }
+
+    public func preferredVariantId(forQuery query: String) -> String? {
+        preferredVariant(forQuery: query)?.id
+    }
 
     public init(
         schema: Int,

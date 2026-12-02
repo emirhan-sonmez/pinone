@@ -63,12 +63,30 @@ xcrun simctl install "$IPHONE_UDID" "$APP_PATH"
 capture() {
   local name="$1"
   shift
-  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo "$@" >/dev/null
-  sleep 3
+  local marker="${name}-$$-${RANDOM}"
+  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo -ready-marker "$marker" "$@" >/dev/null
+  local deadline=$((SECONDS + 20))
+  local ready_file=""
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if [ -z "$ready_file" ]; then
+      local data_dir
+      data_dir="$(xcrun simctl get_app_container "$IPHONE_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
+      if [ -n "$data_dir" ]; then
+        ready_file="${data_dir}/tmp/pinone-ready-${marker}"
+      fi
+    fi
+    if [ -n "$ready_file" ] && [ -f "$ready_file" ]; then
+      break
+    fi
+    sleep 0.2
+  done
+  sleep 0.5
   xcrun simctl io "$IPHONE_UDID" screenshot --type=png "$OUT_DIR/${name}.png" >/dev/null
 }
 
 capture "search-ap3248" -screen search -query ap3248
+capture "search-lm3" -screen search -query lm3
+capture "search-l2j" -screen search -query l2j
 capture "search-atmega" -screen search -query atmega
 capture "search-empty" -screen search
 capture "detail-ap3428-fb" -screen detail -part ap3428 -pin FB
@@ -76,6 +94,7 @@ capture "detail-ap3428-a-tsot25" -screen detail -part ap3428 -variant a-tsot25
 capture "detail-atmega328p-tqfp32" -screen detail -part atmega328p -variant tqfp-32
 capture "detail-stm32f103c8" -screen detail -part stm32f103c8
 capture "detail-lm317-to220" -screen detail -part lm317 -variant to220
+capture "detail-ne555" -screen detail -part ne555
 capture "detail-ap3428-calculator" -screen detail -part ap3428 -scroll calculator
 capture "settings" -screen settings
 

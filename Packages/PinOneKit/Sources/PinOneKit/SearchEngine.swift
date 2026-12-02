@@ -8,6 +8,15 @@ public enum SearchMatchKind: Int, Sendable, Comparable, Hashable {
     case typo = 4
     case substring = 5
 
+    public var isClearLead: Bool {
+        switch self {
+        case .exact, .exactMarking, .suffixStripped:
+            return true
+        case .prefix, .typo, .substring:
+            return false
+        }
+    }
+
     public static func < (lhs: SearchMatchKind, rhs: SearchMatchKind) -> Bool {
         lhs.rawValue < rhs.rawValue
     }

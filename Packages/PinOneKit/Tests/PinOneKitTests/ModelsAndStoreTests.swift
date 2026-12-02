@@ -155,5 +155,38 @@ struct ModelsAndStoreTests {
         #expect(engine.search("74hc595n").first?.entry.id == "74hc595")
         #expect(engine.search("ch340g").first?.entry.id == "ch340g")
         #expect(engine.search("lp5907").first?.entry.id == "lp5907")
+        #expect(engine.search("l2j").first?.entry.id == "ap3428")
+        #expect(engine.search("l2j").first?.matchKind == .exactMarking)
+        #expect(engine.search("lm3").map(\.entry.id) == ["lm358", "lm317"])
+
+        let preloaded = try await store.preloadAllParts()
+        #expect(store.isLocalBundled)
+        #expect(preloaded.count == index.count)
+
+        let batch = await store.parts(ids: ["ne555", "lm317", "ne555", "does-not-exist"])
+        #expect(batch.count == 2)
+        #expect(batch["ne555"]?.name == "NE555")
+        #expect(batch["lm317"]?.name == "LM317")
+    }
+
+    @Test("PartSpec formats text as-is without appending unit")
+    func specTextFormatting() {
+        let textWithUnit = PartSpec(key: "vout", label: "Output voltage", min: 0.6, text: "0.6 V to VIN", unit: "V")
+        #expect(textWithUnit.formattedValue == "0.6 V to VIN")
+
+        let textRange = PartSpec(key: "vout2", label: "Output options", text: "ADJ, 1.5-5.0", unit: "V")
+        #expect(textRange.formattedValue == "ADJ, 1.5-5.0")
+
+        let numericRange = PartSpec(key: "vin", label: "Input voltage", min: 2.5, max: 5.5, unit: "V")
+        #expect(numericRange.formattedValue == "2.5–5.5 V")
+
+        let numericMax = PartSpec(key: "iout", label: "Output current", max: 1, unit: "A")
+        #expect(numericMax.formattedValue == "≤ 1 A")
+
+        let numericMin = PartSpec(key: "ilim", label: "Peak current limit", min: 1.3, unit: "A")
+        #expect(numericMin.formattedValue == "≥ 1.3 A")
+
+        let numericTyp = PartSpec(key: "fsw", label: "Switching frequency", typ: 1.5, unit: "MHz")
+        #expect(numericTyp.formattedValue == "1.5 MHz")
     }
 }
