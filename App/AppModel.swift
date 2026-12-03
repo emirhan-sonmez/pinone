@@ -23,6 +23,7 @@ enum DatasheetOpenMode: String, CaseIterable, Identifiable, Sendable {
 final class AppModel {
     private static let recentsKey = "pinone.recents.v1"
     private static let favoritesKey = "pinone.favorites.v1"
+    private static let deviceKey = "pinone.device.v1"
 
     let store: any PartStore
     let demoConfig: DemoConfig
@@ -33,6 +34,7 @@ final class AppModel {
     private(set) var searchResults: [SearchResult] = []
     private(set) var isIndexLoaded = false
     private(set) var loadError: String?
+    private(set) var dataStatus: RemoteDataStatus?
 
     var query: String = "" {
         didSet {
@@ -52,10 +54,7 @@ final class AppModel {
         if let store {
             self.store = store
         } else {
-            let bundledURL = Bundle.main.url(forResource: "SampleData", withExtension: nil)
-                ?? Bundle.main.resourceURL
-                ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            self.store = BundledPartStore(directory: bundledURL)
+            self.store = Self.makeDefaultStore(demo: demoConfig.isDemo)
         }
         self.demoConfig = demoConfig
 
@@ -71,28 +70,72 @@ final class AppModel {
         }
     }
 
+    private static func makeDefaultStore(demo: Bool) -> any PartStore {
+        let bundledURL = Bundle.main.url(forResource: "SampleData", withExtension: nil)
+            ?? Bundle.main.resourceURL
+            ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let bundled = BundledPartStore(directory: bundledURL)
+        guard !demo,
+              let raw = Bundle.main.object(forInfoDictionaryKey: "PinOneAPIBaseURL") as? String,
+              let baseURL = URL(string: raw), baseURL.scheme == "https",
+              let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
+            return bundled
+        }
+        return RemotePartStore(
+            baseURL: baseURL,
+            cacheDirectory: caches.appendingPathComponent("pinone-data", isDirectory: true),
+            deviceId: deviceId(),
+            fallback: bundled
+        )
+    }
+
+    private static func deviceId() -> String {
+        if let existing = UserDefaults.standard.string(forKey: deviceKey), UUID(uuidString: existing) != nil {
+            return existing
+        }
+        let fresh = UUID().uuidString.lowercased()
+        UserDefaults.standard.set(fresh, forKey: deviceKey)
+        return fresh
+    }
+
     func loadIndexIfNeeded() async {
         guard !isIndexLoaded else { return }
         do {
             let entries = try await store.index()
-            if store.isLocalBundled {
-                let preloaded = try await store.preloadAllParts()
-                for (id, record) in preloaded {
-                    loadedParts[id] = record
-                }
+            let preloaded = try await store.preloadAllParts()
+            for (id, record) in preloaded {
+                loadedParts[id] = record
             }
-            self.indexEntries = entries
-            self.entriesById = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
-            self.engine = SearchEngine(entries: entries)
+            applyIndex(entries)
             self.isIndexLoaded = true
             self.loadError = nil
             runSearch()
             if !store.isLocalBundled {
                 await prefetchBatchNow(ids: initialPrefetchIds())
+                await refreshRemoteIndex()
             }
         } catch {
             self.loadError = error.localizedDescription
         }
+    }
+
+    func refreshRemoteIndex() async {
+        if let fresh = await store.refreshIndex() {
+            let revs = Dictionary(uniqueKeysWithValues: fresh.compactMap { entry in entry.rev.map { (entry.id, $0) } })
+            loadedParts = loadedParts.filter { id, _ in
+                guard let newRev = revs[id] else { return false }
+                return entriesById[id]?.rev == newRev
+            }
+            applyIndex(fresh)
+            runSearch()
+        }
+        dataStatus = await store.dataStatus()
+    }
+
+    private func applyIndex(_ entries: [IndexEntry]) {
+        indexEntries = entries
+        entriesById = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        engine = SearchEngine(entries: entries)
     }
 
     func loadPart(id: String) async -> PartRecord? {

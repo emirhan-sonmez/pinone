@@ -13,6 +13,8 @@ public protocol PartStore: Sendable {
     func part(id: String) async throws -> PartRecord
     func parts(ids: [String]) async -> [String: PartRecord]
     func preloadAllParts() async throws -> [String: PartRecord]
+    func refreshIndex() async -> [IndexEntry]?
+    func dataStatus() async -> RemoteDataStatus?
 }
 
 public extension PartStore {
@@ -31,6 +33,14 @@ public extension PartStore {
 
     func preloadAllParts() async throws -> [String: PartRecord] {
         [:]
+    }
+
+    func refreshIndex() async -> [IndexEntry]? {
+        nil
+    }
+
+    func dataStatus() async -> RemoteDataStatus? {
+        nil
     }
 }
 

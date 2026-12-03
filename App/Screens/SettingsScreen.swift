@@ -23,10 +23,16 @@ struct SettingsScreen: View {
             }
 
             Section("Data Source") {
-                LabeledContent("Catalog", value: "Bundled sample data")
+                LabeledContent("Catalog", value: model.store.isLocalBundled ? "Bundled sample data" : "Pin One server")
                     .listRowBackground(Palette.surface)
                 LabeledContent("Parts indexed", value: "\(model.indexEntries.count)")
                     .listRowBackground(Palette.surface)
+                if let status = model.dataStatus {
+                    LabeledContent("Data version", value: status.version ?? "offline")
+                        .listRowBackground(Palette.surface)
+                    LabeledContent("Parts saved offline", value: "\(status.cachedParts)")
+                        .listRowBackground(Palette.surface)
+                }
                 Button("Clear recent lookups", role: .destructive) {
                     model.clearRecents()
                 }

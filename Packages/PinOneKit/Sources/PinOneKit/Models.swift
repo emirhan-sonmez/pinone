@@ -428,6 +428,8 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
     public let markings: [String]
     public let packages: [String]
     public let popularity: Int
+    public let status: String?
+    public let rev: String?
 
     public init(
         id: String,
@@ -438,7 +440,9 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
         aliases: [String] = [],
         markings: [String] = [],
         packages: [String] = [],
-        popularity: Int = 0
+        popularity: Int = 0,
+        status: String? = nil,
+        rev: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -449,5 +453,21 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
         self.markings = markings
         self.packages = packages
         self.popularity = popularity
+        self.status = status
+        self.rev = rev
+    }
+}
+
+extension PartCategory {
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = PartCategory(rawValue: raw) ?? .other
+    }
+}
+
+extension PinType {
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = PinType(rawValue: raw) ?? .other
     }
 }
