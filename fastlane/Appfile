@@ -1,0 +1,4 @@
+app_identifier(ENV.fetch("PINONE_APP_IDENTIFIER", "com.emirhansonmez.pinone"))
+if ENV["PINONE_TEAM_ID"] && !ENV["PINONE_TEAM_ID"].empty?
+  team_id(ENV["PINONE_TEAM_ID"])
+end
