@@ -25,14 +25,15 @@ workflows:
           mkdir -p build
           xcodebuild build -project PinOne.xcodeproj -scheme PinOne -destination "platform=iOS Simulator,id=$SIM_UDID" \
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO > build/xcodebuild.log 2>&1 || { grep -E "error:" build/xcodebuild.log | sort -u > build/errors.txt; cat build/errors.txt; exit 1; }
-      - name: Screenshots
-        script: bash scripts/ci-screenshots.sh build/dd/Build/Products/Debug-iphonesimulator/PinOne.app build/screenshots
       - name: Touch tests
         script: |
           set -o pipefail
           xcodebuild test -project PinOne.xcodeproj -scheme PinOne -destination "platform=iOS Simulator,id=$SIM_UDID" \
             -derivedDataPath build/dd -resultBundlePath build/ui-results.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee build/ui.log | grep -E "Test Case.*(passed|failed)|error:|\*\* TEST" | tee build/ui-tests.txt
+      - name: Screenshots
+        ignore_failure: true
+        script: bash scripts/ci-screenshots.sh build/dd/Build/Products/Debug-iphonesimulator/PinOne.app build/screenshots
     artifacts:
       - build/errors.txt
       - build/ui-tests.txt

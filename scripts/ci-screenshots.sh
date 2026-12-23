@@ -64,7 +64,8 @@ capture() {
   local name="$1"
   shift
   local marker="${name}-$$-${RANDOM}"
-  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo -ready-marker "$marker" "$@" >/dev/null
+  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo -ready-marker "$marker" "$@" >/dev/null ||
+    { sleep 5; xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo -ready-marker "$marker" "$@" >/dev/null; }
   local deadline=$((SECONDS + 20))
   local ready_file=""
   while [ "$SECONDS" -lt "$deadline" ]; do
