@@ -96,6 +96,10 @@ capture "detail-stm32f103c8" -screen detail -part stm32f103c8
 capture "detail-lm317-to220" -screen detail -part lm317 -variant to220
 capture "detail-ne555" -screen detail -part ne555
 capture "detail-ap3428-calculator" -screen detail -part ap3428 -scroll calculator
+capture "detail-status-ai" -screen detail -part ne555
+capture "detail-status-crosschecked" -screen detail -part lm317 -variant to220
+capture "detail-stm32-fullscreen-zoom" -screen detail -part stm32f103c8 -fullscreen -zoom 3 -pin PA9
+capture "detail-stm32-find-pa9" -screen detail -part stm32f103c8 -find PA9
 capture "settings" -screen settings
 
 xcrun simctl shutdown "$IPHONE_UDID" >/dev/null 2>&1 || true

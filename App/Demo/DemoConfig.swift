@@ -14,6 +14,9 @@ struct DemoConfig: Sendable, Equatable {
     let variantId: String?
     let pinName: String?
     let scrollTarget: String?
+    let findQuery: String?
+    let isFullScreen: Bool
+    let zoom: Double?
     let readyMarker: String?
 
     static func parse(arguments: [String] = ProcessInfo.processInfo.arguments) -> DemoConfig {
@@ -27,6 +30,9 @@ struct DemoConfig: Sendable, Equatable {
                 variantId: nil,
                 pinName: nil,
                 scrollTarget: nil,
+                findQuery: nil,
+                isFullScreen: false,
+                zoom: nil,
                 readyMarker: nil
             )
         }
@@ -40,6 +46,7 @@ struct DemoConfig: Sendable, Equatable {
 
         let rawMarker = value(after: "-ready-marker")
         let sanitizedMarker = rawMarker.flatMap { sanitizeMarker($0) }
+        let zoomValue = value(after: "-zoom").flatMap(Double.init)
 
         let screen = value(after: "-screen").flatMap(DemoScreen.init(rawValue:)) ?? .search
         return DemoConfig(
@@ -50,6 +57,9 @@ struct DemoConfig: Sendable, Equatable {
             variantId: value(after: "-variant"),
             pinName: value(after: "-pin"),
             scrollTarget: value(after: "-scroll"),
+            findQuery: value(after: "-find"),
+            isFullScreen: arguments.contains("-fullscreen"),
+            zoom: zoomValue,
             readyMarker: sanitizedMarker
         )
     }

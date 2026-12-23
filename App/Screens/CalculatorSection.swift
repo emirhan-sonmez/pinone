@@ -28,6 +28,7 @@ struct CalculatorSection: View {
 
 private struct FeedbackDividerCalculatorCard: View {
     let spec: PartCalculator
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var targetVoutText: String = "3.3"
     @State private var rBottomKOhmsText: String = "10"
@@ -40,17 +41,29 @@ private struct FeedbackDividerCalculatorCard: View {
     var body: some View {
         let result = compute()
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Feedback Resistor Divider")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Palette.primaryText)
-                Spacer()
-                Text("VREF \(formatVolts(vref))")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(Palette.secondaryText)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Feedback Resistor Divider")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("VREF \(formatVolts(vref))")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(Palette.secondaryText)
+                }
+            } else {
+                HStack {
+                    Text("Feedback Resistor Divider")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.primaryText)
+                    Spacer()
+                    Text("VREF \(formatVolts(vref))")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(Palette.secondaryText)
+                }
             }
 
-            HStack(spacing: 10) {
+            AdaptiveStack(vertical: dynamicTypeSize.isAccessibilitySize, spacing: 10) {
                 CalculatorInputField(title: "Target VOUT (V)", text: $targetVoutText)
                 CalculatorInputField(title: "\(bottomName) (kΩ)", text: $rBottomKOhmsText)
             }
@@ -64,7 +77,7 @@ private struct FeedbackDividerCalculatorCard: View {
 
             switch result {
             case .success(let value):
-                HStack(spacing: 10) {
+                AdaptiveStack(vertical: dynamicTypeSize.isAccessibilitySize, spacing: 10) {
                     CalculatorReadout(
                         label: "Ideal \(topName)",
                         value: Calculators.formatResistance(value.idealTopOhms),
@@ -86,6 +99,7 @@ private struct FeedbackDividerCalculatorCard: View {
                 Text(failure.message)
                     .font(.caption)
                     .foregroundStyle(Palette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             CalculatorNotesView(notes: spec.notes)
@@ -121,6 +135,7 @@ private struct FeedbackDividerCalculatorCard: View {
 
 private struct LM317CalculatorCard: View {
     let spec: PartCalculator
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var targetVoutText: String = "5.0"
     @State private var r1OhmsText: String = "240"
@@ -134,17 +149,29 @@ private struct LM317CalculatorCard: View {
     var body: some View {
         let result = compute()
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Output Voltage Divider")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Palette.primaryText)
-                Spacer()
-                Text("IADJ \(Int(iadjUa)) uA")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(Palette.secondaryText)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Output Voltage Divider")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("IADJ \(Int(iadjUa)) uA")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(Palette.secondaryText)
+                }
+            } else {
+                HStack {
+                    Text("Output Voltage Divider")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.primaryText)
+                    Spacer()
+                    Text("IADJ \(Int(iadjUa)) uA")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(Palette.secondaryText)
+                }
             }
 
-            HStack(spacing: 10) {
+            AdaptiveStack(vertical: dynamicTypeSize.isAccessibilitySize, spacing: 10) {
                 CalculatorInputField(title: "Target VOUT (V)", text: $targetVoutText)
                 CalculatorInputField(title: "\(r1Name) (Ω)", text: $r1OhmsText)
             }
@@ -158,7 +185,7 @@ private struct LM317CalculatorCard: View {
 
             switch result {
             case .success(let value):
-                HStack(spacing: 10) {
+                AdaptiveStack(vertical: dynamicTypeSize.isAccessibilitySize, spacing: 10) {
                     CalculatorReadout(
                         label: "Ideal \(r2Name)",
                         value: Calculators.formatResistance(value.idealR2Ohms),
@@ -180,6 +207,7 @@ private struct LM317CalculatorCard: View {
                 Text(failure.message)
                     .font(.caption)
                     .foregroundStyle(Palette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             CalculatorNotesView(notes: spec.notes)
@@ -216,6 +244,7 @@ private struct LM317CalculatorCard: View {
 
 private struct NE555AstableCalculatorCard: View {
     let spec: PartCalculator
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var r1KOhmsText: String = "1"
     @State private var r2KOhmsText: String = "10"
@@ -228,7 +257,7 @@ private struct NE555AstableCalculatorCard: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.primaryText)
 
-            HStack(spacing: 8) {
+            AdaptiveStack(vertical: dynamicTypeSize.isAccessibilitySize, spacing: 8) {
                 CalculatorInputField(title: "R1 (kΩ)", text: $r1KOhmsText)
                 CalculatorInputField(title: "R2 (kΩ)", text: $r2KOhmsText)
                 CalculatorInputField(title: "C (uF)", text: $capMicroFaradsText)
@@ -236,7 +265,7 @@ private struct NE555AstableCalculatorCard: View {
 
             switch result {
             case .success(let value):
-                HStack(spacing: 10) {
+                AdaptiveStack(vertical: dynamicTypeSize.isAccessibilitySize, spacing: 10) {
                     CalculatorReadout(
                         label: "Frequency",
                         value: Calculators.formatFrequency(value.frequencyHz),
@@ -257,6 +286,7 @@ private struct NE555AstableCalculatorCard: View {
                 Text(failure.message)
                     .font(.caption)
                     .foregroundStyle(Palette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             CalculatorNotesView(notes: spec.notes)
@@ -291,6 +321,7 @@ private struct NE555AstableCalculatorCard: View {
 
 private struct RCFilterCalculatorCard: View {
     let spec: PartCalculator
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var rKOhmsText: String = "10"
     @State private var capNanoFaradsText: String = "100"
@@ -301,7 +332,7 @@ private struct RCFilterCalculatorCard: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.primaryText)
 
-            HStack(spacing: 10) {
+            AdaptiveStack(vertical: dynamicTypeSize.isAccessibilitySize, spacing: 10) {
                 CalculatorInputField(title: "R (kΩ)", text: $rKOhmsText)
                 CalculatorInputField(title: "C (nF)", text: $capNanoFaradsText)
             }
@@ -353,23 +384,40 @@ private struct CalculatorInputField: View {
     }
 }
 
+private struct AdaptiveStack<Content: View>: View {
+    let vertical: Bool
+    let spacing: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if vertical {
+            VStack(alignment: .leading, spacing: spacing, content: content)
+        } else {
+            HStack(spacing: spacing, content: content)
+        }
+    }
+}
+
 private struct CalculatorReadout: View {
     let label: String
     let value: String
     var footnote: String? = nil
     let accent: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(Palette.secondaryText)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .font(.system(.subheadline, design: .monospaced).weight(.semibold))
                 .foregroundStyle(accent ? Palette.neonRed : Palette.primaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1.0 : 0.75)
+                .fixedSize(horizontal: false, vertical: true)
             if let footnote {
                 Text(footnote)
                     .font(.system(.caption2, design: .monospaced))
