@@ -82,7 +82,7 @@ struct ProvenanceInfoSheet: View {
                         icon: "checkmark.seal",
                         title: "Verified",
                         subtitle: "Individually checked against the datasheet",
-                        detail: "A human compared the pin numbers, names, and package drawing directly against the official datasheet.",
+                        detail: "The pin numbers, names, and package drawing were compared one by one with the official datasheet.",
                         isWarning: false
                     )
 
