@@ -3,6 +3,7 @@ import PinOneKit
 
 struct PartDetailHeader: View {
     let part: PartRecord
+    let onSelectCategory: (PartCategory) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -37,6 +38,40 @@ struct PartDetailHeader: View {
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                onSelectCategory(part.category)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: part.category.group.symbolName)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Palette.neonRed)
+                        .accessibilityHidden(true)
+                    Text(part.category.displayTitle)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Palette.secondaryText)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Palette.tertiaryText)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Palette.surface)
+                .clipShape(Capsule())
+                .overlay(
+                    Capsule()
+                        .stroke(Palette.border, lineWidth: 1)
+                )
+                .frame(minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Category: \(part.category.displayTitle)")
+            .accessibilityHint("Opens parts in this category")
+            .accessibilityIdentifier("detail-category-label")
         }
     }
 }

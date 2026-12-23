@@ -19,6 +19,7 @@ struct PartDetailScreen: View {
     let initialFullScreen: Bool
     let initialZoom: Double?
     let initialOpenComparison: Bool
+    let onSelectCategory: (PartCategory) -> Void
 
     @AppStorage("datasheetOpenMode") private var datasheetModeRaw: String = DatasheetOpenMode.inApp.rawValue
     @Environment(\.openURL) private var openURL
@@ -46,7 +47,8 @@ struct PartDetailScreen: View {
         initialFindQuery: String? = nil,
         initialFullScreen: Bool = false,
         initialZoom: Double? = nil,
-        initialOpenComparison: Bool = false
+        initialOpenComparison: Bool = false,
+        onSelectCategory: @escaping (PartCategory) -> Void = { _ in }
     ) {
         self.model = model
         self.partId = partId
@@ -57,6 +59,7 @@ struct PartDetailScreen: View {
         self.initialFullScreen = initialFullScreen
         self.initialZoom = initialZoom
         self.initialOpenComparison = initialOpenComparison
+        self.onSelectCategory = onSelectCategory
 
         let cachedPart = model.loadedParts[partId]
         self._loadState = State(initialValue: cachedPart.map(DetailLoadState.loaded) ?? .loading)
@@ -218,7 +221,7 @@ struct PartDetailScreen: View {
         return ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    PartDetailHeader(part: part)
+                    PartDetailHeader(part: part, onSelectCategory: onSelectCategory)
 
                     if part.variants.count > 1 {
                         VariantChipsBar(variants: part.variants, activeVariant: variant) { selected in

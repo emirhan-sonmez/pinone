@@ -36,6 +36,8 @@ final class AppModel {
 
     private(set) var indexEntries: [IndexEntry] = []
     private(set) var entriesById: [String: IndexEntry] = [:]
+    private(set) var exploreGroups: [CategoryGroupSummary] = []
+    private(set) var partsByCategory: [PartCategory: [IndexEntry]] = [:]
     private(set) var loadedParts: [String: PartRecord] = [:]
     private(set) var searchResults: [SearchResult] = []
     private(set) var isIndexLoaded = false
@@ -54,6 +56,9 @@ final class AppModel {
     private var engine = SearchEngine(entries: [])
     private var inFlightTasks: [String: Task<PartLoadResult, Never>] = [:]
     private var inFlightBatchIds: Set<String> = []
+    private var pendingBatchIds: [String] = []
+    private var pendingBatchSet: Set<String> = []
+    private var batchFlushTask: Task<Void, Never>?
     private var didWriteReadyMarker = false
 
     init(store: (any PartStore)? = nil, demoConfig: DemoConfig = DemoConfig.parse()) {
@@ -65,9 +70,11 @@ final class AppModel {
         self.demoConfig = demoConfig
 
         if demoConfig.isDemo {
-            self.favoriteIds = ["ap3428", "lm317"]
-            self.recentIds = ["ne555", "atmega328p", "stm32f103c8"]
-            if let demoQuery = demoConfig.query {
+            if demoConfig.screen != .explore {
+                self.favoriteIds = ["ap3428", "lm317"]
+                self.recentIds = ["ne555", "atmega328p", "stm32f103c8"]
+            }
+            if demoConfig.screen == .search, let demoQuery = demoConfig.query {
                 self.query = demoQuery
             }
         } else {
@@ -110,7 +117,7 @@ final class AppModel {
             var entries = try await store.index()
             var preloaded = try await store.preloadAllParts()
             if demoConfig.isDemo, let extraMarking = demoConfig.demoMarking, !extraMarking.isEmpty {
-                applyDemoMarkingOverride(extraMarking, entries: &entries, parts: &preloaded)
+                DemoConfig.applyMarkingOverride(extraMarking, entries: &entries, parts: &preloaded)
             }
             for (id, record) in preloaded {
                 loadedParts[id] = record
@@ -144,7 +151,17 @@ final class AppModel {
     private func applyIndex(_ entries: [IndexEntry]) {
         indexEntries = entries
         entriesById = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        exploreGroups = CategoryCatalog.nonEmptyGroups(in: entries)
+        var grouped: [PartCategory: [IndexEntry]] = [:]
+        for entry in entries {
+            grouped[entry.category, default: []].append(entry)
+        }
+        partsByCategory = grouped
         engine = SearchEngine(entries: entries)
+    }
+
+    func parts(in category: PartCategory) -> [IndexEntry] {
+        partsByCategory[category] ?? []
     }
 
     func loadPartResult(id: String) async -> PartLoadResult {
@@ -189,6 +206,32 @@ final class AppModel {
         }
         Task {
             _ = await loadPart(id: id)
+        }
+    }
+
+    func requestPartBatched(id: String) {
+        guard loadedParts[id] == nil,
+              inFlightTasks[id] == nil,
+              !inFlightBatchIds.contains(id),
+              pendingBatchSet.insert(id).inserted else {
+            return
+        }
+        pendingBatchIds.append(id)
+        if pendingBatchIds.count >= RemotePartStore.maxBatch {
+            batchFlushTask?.cancel()
+            batchFlushTask = nil
+            let batch = dequeuePendingBatch()
+            Task {
+                await prefetchBatchNow(ids: batch)
+            }
+            return
+        }
+        if batchFlushTask == nil {
+            batchFlushTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(35))
+                guard let self, !Task.isCancelled else { return }
+                await self.flushPendingBatch()
+            }
         }
     }
 
@@ -266,74 +309,6 @@ final class AppModel {
         return variant.page
     }
 
-    private func applyDemoMarkingOverride(
-        _ marking: String,
-        entries: inout [IndexEntry],
-        parts: inout [String: PartRecord]
-    ) {
-        let targets: [(partId: String, variantId: String)] = [
-            ("lp5907", "sot23-5"),
-            ("lm317", "sot223")
-        ]
-
-        for target in targets {
-            if let idx = entries.firstIndex(where: { $0.id == target.partId }) {
-                let existing = entries[idx]
-                if !existing.markings.contains(where: { $0.caseInsensitiveCompare(marking) == .orderedSame }) {
-                    entries[idx] = IndexEntry(
-                        id: existing.id,
-                        name: existing.name,
-                        manufacturer: existing.manufacturer,
-                        category: existing.category,
-                        summary: existing.summary,
-                        aliases: existing.aliases,
-                        markings: existing.markings + [marking],
-                        packages: existing.packages,
-                        popularity: existing.popularity,
-                        status: existing.status,
-                        rev: existing.rev
-                    )
-                }
-            }
-
-            if let record = parts[target.partId] {
-                let updatedVariants = record.variants.map { variant -> PartVariant in
-                    guard variant.id == target.variantId else { return variant }
-                    let current = variant.marking ?? []
-                    if current.contains(where: { $0.caseInsensitiveCompare(marking) == .orderedSame }) {
-                        return variant
-                    }
-                    return PartVariant(
-                        id: variant.id,
-                        label: variant.label,
-                        orderable: variant.orderable,
-                        marking: current + [marking],
-                        note: variant.note,
-                        page: variant.page,
-                        package: variant.package,
-                        pins: variant.pins
-                    )
-                }
-                parts[target.partId] = PartRecord(
-                    schema: record.schema,
-                    id: record.id,
-                    name: record.name,
-                    manufacturer: record.manufacturer,
-                    category: record.category,
-                    summary: record.summary,
-                    aliases: record.aliases,
-                    popularity: record.popularity,
-                    datasheet: record.datasheet,
-                    pins: record.pins,
-                    variants: updatedVariants,
-                    specs: record.specs,
-                    calculators: record.calculators,
-                    provenance: record.provenance
-                )
-            }
-        }
-    }
-
     private func runSearch() {
         guard isIndexLoaded else {
             searchResults = []
@@ -349,6 +324,24 @@ final class AppModel {
         if !store.isLocalBundled {
             let batchIds = Array(hits.prefix(10).map(\.entry.id))
             prefetchParts(ids: batchIds)
+        }
+    }
+
+    private func dequeuePendingBatch() -> [String] {
+        let count = min(pendingBatchIds.count, RemotePartStore.maxBatch)
+        let batch = Array(pendingBatchIds.prefix(count))
+        pendingBatchIds.removeFirst(count)
+        for id in batch {
+            pendingBatchSet.remove(id)
+        }
+        return batch
+    }
+
+    private func flushPendingBatch() async {
+        batchFlushTask = nil
+        while !pendingBatchIds.isEmpty {
+            let batch = dequeuePendingBatch()
+            await prefetchBatchNow(ids: batch)
         }
     }
 

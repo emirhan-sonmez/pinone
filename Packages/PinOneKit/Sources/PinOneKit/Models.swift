@@ -478,6 +478,41 @@ public struct PartRecord: Codable, Sendable, Hashable, Identifiable {
         self.calculators = calculators
         self.provenance = provenance
     }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.schema = try container.decode(Int.self, forKey: .schema)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.manufacturer = try container.decode(String.self, forKey: .manufacturer)
+        self.category = (try? container.decodeIfPresent(PartCategory.self, forKey: .category)) ?? .other
+        self.summary = try container.decode(String.self, forKey: .summary)
+        self.aliases = try container.decode([String].self, forKey: .aliases)
+        self.popularity = try container.decodeIfPresent(Int.self, forKey: .popularity)
+        self.datasheet = try container.decode(Datasheet.self, forKey: .datasheet)
+        self.pins = try container.decode([String: PinInfo].self, forKey: .pins)
+        self.variants = try container.decode([PartVariant].self, forKey: .variants)
+        self.specs = try container.decode([PartSpec].self, forKey: .specs)
+        self.calculators = try container.decodeIfPresent([PartCalculator].self, forKey: .calculators)
+        self.provenance = try container.decode(PartProvenance.self, forKey: .provenance)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case schema
+        case id
+        case name
+        case manufacturer
+        case category
+        case summary
+        case aliases
+        case popularity
+        case datasheet
+        case pins
+        case variants
+        case specs
+        case calculators
+        case provenance
+    }
 }
 
 public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
@@ -524,7 +559,7 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
         self.id = try container.decode(String.self, forKey: .id)
         self.name = try container.decode(String.self, forKey: .name)
         self.manufacturer = try container.decode(String.self, forKey: .manufacturer)
-        self.category = try container.decode(PartCategory.self, forKey: .category)
+        self.category = (try? container.decodeIfPresent(PartCategory.self, forKey: .category)) ?? .other
         self.summary = try container.decode(String.self, forKey: .summary)
         self.aliases = try container.decode([String].self, forKey: .aliases)
         self.markings = try container.decode([String].self, forKey: .markings)
@@ -555,8 +590,17 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
 
 extension PartCategory {
     public init(from decoder: Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        self = PartCategory(rawValue: raw) ?? .other
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .other
+            return
+        }
+        if let raw = try? container.decode(String.self),
+           let known = PartCategory(rawValue: raw) {
+            self = known
+        } else {
+            self = .other
+        }
     }
 }
 
