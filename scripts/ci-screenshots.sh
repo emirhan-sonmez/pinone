@@ -82,7 +82,8 @@ capture() {
     sleep 0.2
   done
   sleep 0.5
-  xcrun simctl io "$IPHONE_UDID" screenshot --type=png "$OUT_DIR/${name}.png" >/dev/null
+  xcrun simctl io "$IPHONE_UDID" screenshot --type=png "$OUT_DIR/${name}.png" >/dev/null 2>&1 ||
+    xcrun simctl io "$IPHONE_UDID" screenshot --type=png --display=1 "$OUT_DIR/${name}.png" >/dev/null
 }
 
 capture "search-ap3248" -screen search -query ap3248
