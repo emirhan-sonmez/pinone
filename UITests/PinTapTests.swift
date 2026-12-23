@@ -13,10 +13,10 @@ final class PinTapTests: XCTestCase {
         return app
     }
 
-    private func pin(_ number: String, in app: XCUIApplication) -> XCUIElement {
-        let query = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Pin \(number),"))
-        XCTAssertTrue(query.firstMatch.waitForExistence(timeout: 15))
-        return query.allElementsBoundByIndex.last ?? query.firstMatch
+    private func pin(_ number: String, in app: XCUIApplication, fullScreen: Bool = true) -> XCUIElement {
+        let element = app.buttons["\(fullScreen ? "fullscreen" : "detail")-pin-\(number)"].firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 15))
+        return element
     }
 
     private func touch(_ element: XCUIElement) {
@@ -29,9 +29,9 @@ final class PinTapTests: XCTestCase {
 
     func testTouchSelectsPinOnDetail() {
         let app = launch(["-part", "ne555"])
-        touch(pin("4", in: app))
+        touch(pin("4", in: app, fullScreen: false))
         assertSelected("4", in: app)
-        touch(pin("7", in: app))
+        touch(pin("7", in: app, fullScreen: false))
         assertSelected("7", in: app)
     }
 
