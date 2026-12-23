@@ -184,17 +184,13 @@ struct SearchScreen: View {
 
         if hasFavorites {
             sectionHeader("Favorites", systemImage: "star.fill")
-            ForEach(model.favoriteEntries) { entry in
-                cardButton(entry: entry)
-            }
+            partStrip(entries: model.favoriteEntries, identifier: "favorites")
         }
 
         if hasRecents {
             sectionHeader("Recents", systemImage: "clock")
-                .padding(.top, hasFavorites ? 8 : 0)
-            ForEach(model.recentEntries) { entry in
-                cardButton(entry: entry)
-            }
+                .padding(.top, hasFavorites ? 4 : 0)
+            partStrip(entries: model.recentEntries, identifier: "recents")
         }
 
         if !model.exploreGroups.isEmpty {
@@ -220,22 +216,45 @@ struct SearchScreen: View {
         .padding(.horizontal, 2)
     }
 
-    private func cardButton(entry: IndexEntry) -> some View {
-        let record = model.loadedParts[entry.id]
-        return PartResultCard(
-            entry: entry,
-            partRecord: record,
-            preferredVariant: record?.variants.first,
-            matchedMarking: nil,
-            isFavorite: model.isFavorite(id: entry.id)
-        )
-        .onAppear {
-            model.requestPartIfNeeded(id: entry.id)
+    private func partStrip(entries: [IndexEntry], identifier: String) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(entries) { entry in
+                    Button {
+                        isSearchFocused = false
+                        onSelectPart(entry.id, nil, nil)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(entry.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Palette.primaryText)
+                            Text(entry.category.displayTitle)
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                        }
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .frame(minHeight: 44)
+                        .background(Palette.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Palette.border, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("\(identifier)-\(entry.id)")
+                    .onAppear {
+                        model.requestPartIfNeeded(id: entry.id)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
         }
-        .onTapGesture {
-            isSearchFocused = false
-            onSelectPart(entry.id, nil, nil)
-        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, -16)
     }
 
     private var noResultsView: some View {

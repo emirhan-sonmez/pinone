@@ -38,13 +38,8 @@ final class ExploreTests: XCTestCase {
         let app = launch(["-screen", "search"])
 
         let powerGroup = app.buttons["explore-group-power-supply"]
-        for _ in 0..<8 {
-            if powerGroup.exists && powerGroup.isHittable {
-                break
-            }
-            app.swipeUp()
-        }
-        XCTAssertTrue(powerGroup.waitForExistence(timeout: 5))
+        XCTAssertTrue(powerGroup.waitForExistence(timeout: 15))
+        XCTAssertTrue(powerGroup.isHittable)
         powerGroup.tap()
 
         XCTAssertTrue(app.navigationBars["Power supply"].waitForExistence(timeout: 5))
@@ -60,5 +55,13 @@ final class ExploreTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["LDO regulators"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["category-part-ams1117"].waitForExistence(timeout: 5))
+    }
+
+    func testRecentPartOpensFromHome() {
+        let app = launch(["-screen", "search"])
+        let recent = app.buttons["recents-ne555"]
+        XCTAssertTrue(recent.waitForExistence(timeout: 15))
+        recent.tap()
+        XCTAssertTrue(app.buttons["detail-pin-1"].waitForExistence(timeout: 10))
     }
 }
