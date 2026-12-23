@@ -62,4 +62,14 @@ final class PinTapTests: XCTestCase {
         reset.tap()
         XCTAssertTrue(reset.waitForNonExistence(timeout: 4))
     }
+
+    func testPinchZoomsAndPinsStaySelectable() {
+        let app = launch(["-part", "ne555", "-fullscreen"])
+        XCTAssertTrue(app.buttons["Close full-screen pinout"].waitForExistence(timeout: 15))
+        app.pinch(withScale: 1.6, velocity: 1)
+        XCTAssertTrue(app.buttons["Reset zoom to 1x"].waitForExistence(timeout: 4))
+        app.buttons["Reset zoom to 1x"].tap()
+        touch(pin("6", in: app))
+        assertSelected("6", in: app)
+    }
 }
