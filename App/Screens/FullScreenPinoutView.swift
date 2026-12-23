@@ -15,9 +15,7 @@ struct FullScreenPinoutView: View {
 
     @State private var settledZoom: CGFloat = 1.0
     @State private var settledOffset: CGSize = .zero
-    @State private var liveMagnification: CGFloat = 1.0
-    @State private var livePinchAnchor: CGPoint?
-    @State private var liveDrag: CGSize = .zero
+    @State private var activePinName: String?
     @State private var didApplyInitialZoom = false
 
     private let geometry: PinoutGeometry
@@ -42,6 +40,7 @@ struct FullScreenPinoutView: View {
         self.initialZoom = initialZoom
         self.onReady = onReady
         self.geometry = PinLayout.layout(for: variant)
+        self._activePinName = State(initialValue: selectedPinName.wrappedValue)
     }
 
     var body: some View {
@@ -51,30 +50,34 @@ struct FullScreenPinoutView: View {
 
             GeometryReader { proxy in
                 let size = proxy.size
-                let zoom = effectiveZoom
-                let offset = effectiveOffset(in: size, zoom: zoom)
-
                 PinoutCanvas(
                     variant: variant,
                     partName: part.name,
                     pinDefinitions: part.pins,
                     style: .detail,
-                    selectedPinName: selectedPinName,
+                    selectedPinName: activePinName,
                     highlightedPinNumbers: highlightedPinNumbers,
                     highlightExposedPad: highlightExposedPad,
-                    zoomScale: zoom,
-                    panOffset: offset,
+                    zoomScale: settledZoom,
+                    panOffset: settledOffset,
                     onSelectPin: { name in
+                        activePinName = name
                         selectedPinName = name
                     },
-                    onDoubleTap: { location in
-                        handleDoubleTap(at: location, in: size)
-                    }
+                    touchActions: PinoutTouchActions(
+                        onDoubleTap: { location in
+                            handleDoubleTap(at: location, in: size)
+                        },
+                        onPan: { translation in
+                            move(by: translation, in: size)
+                        },
+                        onPinch: { factor, anchor in
+                            magnify(by: factor, at: anchor, in: size)
+                        }
+                    )
                 )
                 .frame(width: size.width, height: size.height)
                 .clipped()
-                .simultaneousGesture(magnifyGesture(in: size))
-                .simultaneousGesture(dragGesture(in: size))
                 .onChange(of: size, initial: true) { _, newSize in
                     applyInitialZoomIfNeeded(for: newSize)
                 }
@@ -91,68 +94,36 @@ struct FullScreenPinoutView: View {
         .background(Palette.background.ignoresSafeArea())
     }
 
-    private var effectiveZoom: CGFloat {
-        min(maxZoom, max(minZoom, settledZoom * liveMagnification))
+    private func move(by translation: CGSize, in size: CGSize) {
+        settledOffset = clamped(
+            CGSize(
+                width: settledOffset.width + translation.width,
+                height: settledOffset.height + translation.height
+            ),
+            in: size,
+            zoom: settledZoom
+        )
     }
 
-    private func effectiveOffset(in size: CGSize, zoom: CGFloat) -> CGSize {
-        let ratio = settledZoom > 0 ? (zoom / settledZoom) : 1.0
-        var anchorDeltaX: CGFloat = 0
-        var anchorDeltaY: CGFloat = 0
-        if let anchor = livePinchAnchor {
-            let dx = anchor.x - size.width * 0.5
-            let dy = anchor.y - size.height * 0.5
-            anchorDeltaX = dx * (1.0 - ratio)
-            anchorDeltaY = dy * (1.0 - ratio)
-        }
-        let raw = CGSize(
-            width: settledOffset.width * ratio + anchorDeltaX + liveDrag.width,
-            height: settledOffset.height * ratio + anchorDeltaY + liveDrag.height
+    private func magnify(by factor: CGFloat, at anchor: CGPoint, in size: CGSize) {
+        let zoom = min(maxZoom, max(minZoom, settledZoom * factor))
+        let ratio = zoom / settledZoom
+        let offset = CGSize(
+            width: settledOffset.width * ratio + (anchor.x - size.width * 0.5) * (1 - ratio),
+            height: settledOffset.height * ratio + (anchor.y - size.height * 0.5) * (1 - ratio)
         )
-        return PinoutTransform.clampOffset(
-            raw,
+        settledZoom = zoom
+        settledOffset = clamped(offset, in: size, zoom: zoom)
+    }
+
+    private func clamped(_ offset: CGSize, in size: CGSize, zoom: CGFloat) -> CGSize {
+        PinoutTransform.clampOffset(
+            offset,
             size: size,
             bounds: geometry.bounds,
             padding: canvasPadding,
             zoomScale: zoom
         )
-    }
-
-    private func magnifyGesture(in size: CGSize) -> some Gesture {
-        MagnifyGesture()
-            .onChanged { value in
-                liveMagnification = value.magnification
-                livePinchAnchor = value.startLocation
-            }
-            .onEnded { _ in
-                let finalZoom = effectiveZoom
-                let finalOffset = effectiveOffset(in: size, zoom: finalZoom)
-                settledZoom = finalZoom
-                settledOffset = CGSize(
-                    width: finalOffset.width - liveDrag.width,
-                    height: finalOffset.height - liveDrag.height
-                )
-                liveMagnification = 1.0
-                livePinchAnchor = nil
-            }
-    }
-
-    private func dragGesture(in size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 6)
-            .onChanged { value in
-                liveDrag = value.translation
-            }
-            .onEnded { _ in
-                let zoom = effectiveZoom
-                if livePinchAnchor == nil {
-                    settledOffset = effectiveOffset(in: size, zoom: zoom)
-                } else {
-                    let ratio = zoom / settledZoom
-                    settledOffset.width += liveDrag.width / ratio
-                    settledOffset.height += liveDrag.height / ratio
-                }
-                liveDrag = .zero
-            }
     }
 
     private func handleDoubleTap(at location: CGPoint, in size: CGSize) {
@@ -179,9 +150,6 @@ struct FullScreenPinoutView: View {
                     zoomScale: targetZoom
                 )
             }
-            liveMagnification = 1.0
-            livePinchAnchor = nil
-            liveDrag = .zero
         }
 
         if reduceMotion {
@@ -197,9 +165,6 @@ struct FullScreenPinoutView: View {
         let update = {
             settledZoom = 1.0
             settledOffset = .zero
-            liveMagnification = 1.0
-            livePinchAnchor = nil
-            liveDrag = .zero
         }
         if reduceMotion {
             update()
@@ -217,7 +182,7 @@ struct FullScreenPinoutView: View {
         let clampedZoom = min(maxZoom, max(minZoom, initialZoom))
         if clampedZoom > 1.01 {
             settledZoom = clampedZoom
-            let focusPin = selectedPinName.flatMap { name in
+            let focusPin = activePinName.flatMap { name in
                 geometry.pins.first(where: { $0.pinName == name })
             } ?? geometry.pins.first
             if let focusPin {
@@ -258,11 +223,11 @@ struct FullScreenPinoutView: View {
 
             Spacer(minLength: 8)
 
-            if effectiveZoom > 1.05 {
+            if settledZoom > 1.05 {
                 Button {
                     resetZoom()
                 } label: {
-                    Text(String(format: "%.1f×", effectiveZoom))
+                    Text(String(format: "%.1f×", settledZoom))
                         .font(.system(.caption, design: .monospaced).weight(.semibold))
                         .foregroundStyle(Palette.neonRed)
                         .padding(.horizontal, 10)
@@ -304,7 +269,7 @@ struct FullScreenPinoutView: View {
         SelectedPinCard(
             part: part,
             variant: variant,
-            selectedPinName: selectedPinName,
+            selectedPinName: activePinName,
             emptyHint: "Pinch to zoom, double-tap for 3×, or tap any pin."
         )
         .frame(minHeight: 84, alignment: .top)

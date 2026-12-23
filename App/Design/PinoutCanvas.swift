@@ -18,7 +18,7 @@ struct PinoutCanvas: View, Animatable {
     var zoomScale: CGFloat
     var panOffset: CGSize
     let onSelectPin: ((String) -> Void)?
-    let onDoubleTap: ((CGPoint) -> Void)?
+    let touchActions: PinoutTouchActions?
 
     let geometry: PinoutGeometry
 
@@ -33,7 +33,7 @@ struct PinoutCanvas: View, Animatable {
         zoomScale: CGFloat = 1.0,
         panOffset: CGSize = .zero,
         onSelectPin: ((String) -> Void)? = nil,
-        onDoubleTap: ((CGPoint) -> Void)? = nil
+        touchActions: PinoutTouchActions? = nil
     ) {
         self.variant = variant
         self.partName = partName
@@ -45,7 +45,7 @@ struct PinoutCanvas: View, Animatable {
         self.zoomScale = zoomScale
         self.panOffset = panOffset
         self.onSelectPin = onSelectPin
-        self.onDoubleTap = onDoubleTap
+        self.touchActions = touchActions
         self.geometry = PinLayout.layout(for: variant)
     }
 
@@ -102,22 +102,14 @@ struct PinoutCanvas: View, Animatable {
 
     @ViewBuilder
     private func tapOverlay(transform: PinoutTransform, onSelectPin: @escaping (String) -> Void) -> some View {
-        if let onDoubleTap {
-            Color.clear
-                .contentShape(Rectangle())
-                .gesture(
-                    SpatialTapGesture(count: 2)
-                        .onEnded { value in
-                            onDoubleTap(value.location)
-                        }
-                )
-                .simultaneousGesture(
-                    SpatialTapGesture(count: 1)
-                        .onEnded { value in
-                            handleTap(at: value.location, transform: transform, onSelectPin: onSelectPin)
-                        }
-                )
-                .accessibilityHidden(true)
+        if let touchActions {
+            PinoutTouchLayer(
+                onTap: { location in
+                    handleTap(at: location, transform: transform, onSelectPin: onSelectPin)
+                },
+                actions: touchActions
+            )
+            .accessibilityHidden(true)
         } else {
             Color.clear
                 .contentShape(Rectangle())
