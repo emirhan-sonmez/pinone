@@ -31,19 +31,21 @@ def build_index(sample_data_dir: Path) -> list[dict]:
             if pkg_name not in seen_packages:
                 seen_packages.add(pkg_name)
                 packages.append(pkg_name)
-        entries.append(
-            {
-                "id": part["id"],
-                "name": part["name"],
-                "manufacturer": part["manufacturer"],
-                "category": part["category"],
-                "summary": part["summary"],
-                "aliases": aliases,
-                "markings": markings,
-                "packages": packages,
-                "popularity": part.get("popularity", 0),
-            }
-        )
+        entry = {
+            "id": part["id"],
+            "name": part["name"],
+            "manufacturer": part["manufacturer"],
+            "category": part["category"],
+            "summary": part["summary"],
+            "aliases": aliases,
+            "markings": markings,
+            "packages": packages,
+            "popularity": part.get("popularity", 0),
+        }
+        status = part.get("provenance", {}).get("status")
+        if status is not None:
+            entry["status"] = status
+        entries.append(entry)
     entries.sort(key=lambda item: (-item["popularity"], item["id"]))
     return entries
 

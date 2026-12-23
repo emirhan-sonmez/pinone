@@ -52,5 +52,5 @@
   "calculators": [
     {"type": "lm317-adj", "vref": 1.25, "vin_min": 4.25, "vin_max": 40, "r_top": "R1", "r_bottom": "R2", "iadj_ua": 50, "notes": ["Use R1 = 240 ohm to draw minimum load current", "Add 0.1 uF input and 1 uF output capacitors"]}
   ],
-  "provenance": {"status": "ai", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["pin table verified from TI SLVS044Z page 5"]}
+  "provenance": {"status": "crosschecked", "extractor": "Gemini", "extracted_at": "2026-12-02", "checks": ["pin table verified from TI SLVS044Z page 5"]}
 }

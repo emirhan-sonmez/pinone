@@ -117,12 +117,16 @@ struct SearchScreen: View {
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(Palette.secondaryText)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Clear search")
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
+            .padding(.leading, 12)
+            .padding(.trailing, model.query.isEmpty ? 12 : 2)
+            .frame(minHeight: 44)
             .background(Palette.surface)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
@@ -137,7 +141,7 @@ struct SearchScreen: View {
                 Image(systemName: "gearshape")
                     .font(.body.weight(.medium))
                     .foregroundStyle(Palette.secondaryText)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 44, height: 44)
                     .background(Palette.surface)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
@@ -278,6 +282,11 @@ private struct HeroResultCard: View {
         return partRecord.variants.first
     }
 
+    private var isUnconfirmed: Bool {
+        let status = partRecord?.provenance.status ?? result.entry.status
+        return !(status?.isConfirmed ?? false)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             heroHeader
@@ -341,10 +350,16 @@ private struct HeroResultCard: View {
                     }
                 }
 
-                Text(result.entry.manufacturer)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(Palette.tertiaryText)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(result.entry.manufacturer)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Palette.tertiaryText)
+                        .lineLimit(1)
+
+                    if isUnconfirmed {
+                        UnconfirmedBadge()
+                    }
+                }
 
                 Text(result.entry.summary)
                     .font(.footnote)
@@ -375,6 +390,8 @@ private struct HeroResultCard: View {
                     Capsule()
                         .stroke(Palette.borderStrong, lineWidth: 1)
                 )
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
@@ -399,6 +416,8 @@ private struct HeroResultCard: View {
                                 Capsule()
                                     .stroke(isSelected ? Palette.neonRed : Palette.border, lineWidth: 1)
                             )
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -564,6 +583,11 @@ private struct PartResultCard: View {
         preferredVariant ?? partRecord?.variants.first
     }
 
+    private var isUnconfirmed: Bool {
+        let status = partRecord?.provenance.status ?? entry.status
+        return !(status?.isConfirmed ?? false)
+    }
+
     private var thumbnailHeight: CGFloat {
         guard let variant = displayVariant else { return 118 }
         if variant.package.count > 32 {
@@ -603,6 +627,10 @@ private struct PartResultCard: View {
                     }
 
                     Spacer(minLength: 4)
+
+                    if isUnconfirmed {
+                        UnconfirmedBadge()
+                    }
 
                     if isFavorite {
                         Image(systemName: "star.fill")

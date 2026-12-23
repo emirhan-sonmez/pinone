@@ -131,12 +131,28 @@ jobs:
             build/dd/Build/Products/Debug-iphonesimulator/PinOne.app \
             screenshots
 
+      - name: Run touch tests
+        if: ${{ always() && env.SIM_UDID != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf build/ui-results.xcresult
+          xcodebuild test \
+            -project PinOne.xcodeproj \
+            -scheme PinOne \
+            -destination "platform=iOS Simulator,id=${SIM_UDID}" \
+            -derivedDataPath build/dd \
+            -resultBundlePath build/ui-results.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: build/test-results.xcresult
+          path: |
+            build/test-results.xcresult
+            build/ui-results.xcresult
           if-no-files-found: ignore
 
       - name: Upload screenshots

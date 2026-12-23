@@ -18,6 +18,12 @@ enum DatasheetOpenMode: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum PartLoadResult: Sendable {
+    case loaded(PartRecord)
+    case notFound
+    case failed(String)
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -46,7 +52,7 @@ final class AppModel {
     var favoriteIds: [String] = []
 
     private var engine = SearchEngine(entries: [])
-    private var inFlightTasks: [String: Task<PartRecord?, Never>] = [:]
+    private var inFlightTasks: [String: Task<PartLoadResult, Never>] = [:]
     private var inFlightBatchIds: Set<String> = []
     private var didWriteReadyMarker = false
 
@@ -138,24 +144,38 @@ final class AppModel {
         engine = SearchEngine(entries: entries)
     }
 
-    func loadPart(id: String) async -> PartRecord? {
+    func loadPartResult(id: String) async -> PartLoadResult {
         if let existing = loadedParts[id] {
-            return existing
+            return .loaded(existing)
         }
         if let existingTask = inFlightTasks[id] {
             return await existingTask.value
         }
         let storeRef = store
-        let task = Task<PartRecord?, Never> {
-            try? await storeRef.part(id: id)
+        let task = Task<PartLoadResult, Never> {
+            do {
+                let record = try await storeRef.part(id: id)
+                return .loaded(record)
+            } catch PartStoreError.partNotFound, PartStoreError.invalidPartIdentifier {
+                return .notFound
+            } catch {
+                return .failed(error.localizedDescription)
+            }
         }
         inFlightTasks[id] = task
-        let record = await task.value
+        let result = await task.value
         inFlightTasks.removeValue(forKey: id)
-        if let record {
+        if case .loaded(let record) = result {
             loadedParts[id] = record
         }
-        return record
+        return result
+    }
+
+    func loadPart(id: String) async -> PartRecord? {
+        if case .loaded(let record) = await loadPartResult(id: id) {
+            return record
+        }
+        return nil
     }
 
     func requestPartIfNeeded(id: String) {

@@ -1,7 +1,15 @@
 import SwiftUI
 
 enum AppRoute: Hashable {
-    case detail(partId: String, variantId: String?, pinName: String?, scrollTarget: String?)
+    case detail(
+        partId: String,
+        variantId: String?,
+        pinName: String?,
+        scrollTarget: String?,
+        findQuery: String?,
+        isFullScreen: Bool,
+        zoom: Double?
+    )
     case settings
 }
 
@@ -15,7 +23,17 @@ struct RootView: View {
             SearchScreen(
                 model: model,
                 onSelectPart: { partId, variantId, pinName in
-                    path.append(.detail(partId: partId, variantId: variantId, pinName: pinName, scrollTarget: nil))
+                    path.append(
+                        .detail(
+                            partId: partId,
+                            variantId: variantId,
+                            pinName: pinName,
+                            scrollTarget: nil,
+                            findQuery: nil,
+                            isFullScreen: false,
+                            zoom: nil
+                        )
+                    )
                 },
                 onOpenSettings: {
                     path.append(.settings)
@@ -23,13 +41,16 @@ struct RootView: View {
             )
             .navigationDestination(for: AppRoute.self) { route in
                 switch route {
-                case .detail(let partId, let variantId, let pinName, let scrollTarget):
+                case .detail(let partId, let variantId, let pinName, let scrollTarget, let findQuery, let isFullScreen, let zoom):
                     PartDetailScreen(
                         model: model,
                         partId: partId,
                         initialVariantId: variantId,
                         initialPinName: pinName,
-                        initialScrollTarget: scrollTarget
+                        initialScrollTarget: scrollTarget,
+                        initialFindQuery: findQuery,
+                        initialFullScreen: isFullScreen,
+                        initialZoom: zoom
                     )
                 case .settings:
                     SettingsScreen(model: model)
@@ -60,7 +81,10 @@ struct RootView: View {
                     partId: targetPart,
                     variantId: model.demoConfig.variantId,
                     pinName: model.demoConfig.pinName,
-                    scrollTarget: model.demoConfig.scrollTarget
+                    scrollTarget: model.demoConfig.scrollTarget,
+                    findQuery: model.demoConfig.findQuery,
+                    isFullScreen: model.demoConfig.isFullScreen,
+                    zoom: model.demoConfig.zoom
                 )
             ]
         case .settings:

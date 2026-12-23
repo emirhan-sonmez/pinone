@@ -75,6 +75,15 @@ public enum ProvenanceStatus: String, Codable, Sendable, Hashable, CaseIterable 
     case ai
     case crosschecked
     case verified
+
+    public var isConfirmed: Bool {
+        switch self {
+        case .verified, .crosschecked:
+            return true
+        case .ai:
+            return false
+        }
+    }
 }
 
 public struct Datasheet: Codable, Sendable, Hashable {
@@ -277,13 +286,13 @@ public struct PartCalculator: Codable, Sendable, Hashable {
 }
 
 public struct PartProvenance: Codable, Sendable, Hashable {
-    public let status: ProvenanceStatus
+    public let status: ProvenanceStatus?
     public let extractor: String
     public let extractedAt: String
     public let checks: [String]?
 
     public init(
-        status: ProvenanceStatus,
+        status: ProvenanceStatus? = nil,
         extractor: String,
         extractedAt: String,
         checks: [String]? = nil
@@ -292,6 +301,18 @@ public struct PartProvenance: Codable, Sendable, Hashable {
         self.extractor = extractor
         self.extractedAt = extractedAt
         self.checks = checks
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let raw = try? container.decodeIfPresent(String.self, forKey: .status) {
+            self.status = ProvenanceStatus(rawValue: raw)
+        } else {
+            self.status = nil
+        }
+        self.extractor = try container.decode(String.self, forKey: .extractor)
+        self.extractedAt = try container.decode(String.self, forKey: .extractedAt)
+        self.checks = try container.decodeIfPresent([String].self, forKey: .checks)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -428,7 +449,7 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
     public let markings: [String]
     public let packages: [String]
     public let popularity: Int
-    public let status: String?
+    public let status: ProvenanceStatus?
     public let rev: String?
 
     public init(
@@ -441,7 +462,7 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
         markings: [String] = [],
         packages: [String] = [],
         popularity: Int = 0,
-        status: String? = nil,
+        status: ProvenanceStatus? = nil,
         rev: String? = nil
     ) {
         self.id = id
@@ -455,6 +476,39 @@ public struct IndexEntry: Codable, Sendable, Hashable, Identifiable {
         self.popularity = popularity
         self.status = status
         self.rev = rev
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.manufacturer = try container.decode(String.self, forKey: .manufacturer)
+        self.category = try container.decode(PartCategory.self, forKey: .category)
+        self.summary = try container.decode(String.self, forKey: .summary)
+        self.aliases = try container.decode([String].self, forKey: .aliases)
+        self.markings = try container.decode([String].self, forKey: .markings)
+        self.packages = try container.decode([String].self, forKey: .packages)
+        self.popularity = try container.decode(Int.self, forKey: .popularity)
+        if let raw = try? container.decodeIfPresent(String.self, forKey: .status) {
+            self.status = ProvenanceStatus(rawValue: raw)
+        } else {
+            self.status = nil
+        }
+        self.rev = try container.decodeIfPresent(String.self, forKey: .rev)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case manufacturer
+        case category
+        case summary
+        case aliases
+        case markings
+        case packages
+        case popularity
+        case status
+        case rev
     }
 }
 
