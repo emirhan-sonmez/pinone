@@ -64,7 +64,8 @@ capture() {
   local name="$1"
   shift
   local marker="${name}-$$-${RANDOM}"
-  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo -ready-marker "$marker" "$@" >/dev/null
+  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo -ready-marker "$marker" "$@" >/dev/null ||
+    { sleep 5; xcrun simctl launch --terminate-running-process "$IPHONE_UDID" "$BUNDLE_ID" -demo -ready-marker "$marker" "$@" >/dev/null; }
   local deadline=$((SECONDS + 20))
   local ready_file=""
   while [ "$SECONDS" -lt "$deadline" ]; do
@@ -81,7 +82,8 @@ capture() {
     sleep 0.2
   done
   sleep 0.5
-  xcrun simctl io "$IPHONE_UDID" screenshot --type=png "$OUT_DIR/${name}.png" >/dev/null
+  xcrun simctl io "$IPHONE_UDID" screenshot --type=png "$OUT_DIR/${name}.png" >/dev/null 2>&1 ||
+    xcrun simctl io "$IPHONE_UDID" screenshot --type=png --display=1 "$OUT_DIR/${name}.png" >/dev/null
 }
 
 capture "search-ap3248" -screen search -query ap3248

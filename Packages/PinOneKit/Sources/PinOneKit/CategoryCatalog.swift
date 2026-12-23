@@ -51,7 +51,7 @@ public enum PartSortOrder: String, CaseIterable, Codable, Sendable, Hashable, Id
     public var title: String {
         switch self {
         case .popularity:
-            return "Popular"
+            return "Common first"
         case .name:
             return "A to Z"
         }
