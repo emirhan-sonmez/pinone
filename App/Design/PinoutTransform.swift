@@ -15,7 +15,8 @@ struct PinoutTransform: Sendable {
         bounds: PinRect,
         padding: CGFloat,
         zoomScale: CGFloat = 1.0,
-        panOffset: CGSize = .zero
+        panOffset: CGSize = .zero,
+        clampsPan: Bool = true
     ) {
         let availW = max(1, size.width - padding * 2)
         let availH = max(1, size.height - padding * 2)
@@ -26,7 +27,7 @@ struct PinoutTransform: Sendable {
         let effectiveScale = base * effectiveZoom
         let contentW = bw * effectiveScale
         let contentH = bh * effectiveScale
-        let clamped = Self.clampOffset(
+        let clamped = !clampsPan ? panOffset : Self.clampOffset(
             panOffset,
             contentWidth: contentW,
             contentHeight: contentH,

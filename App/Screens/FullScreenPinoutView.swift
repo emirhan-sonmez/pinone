@@ -128,7 +128,10 @@ struct FullScreenPinoutView: View {
                 let finalZoom = effectiveZoom
                 let finalOffset = effectiveOffset(in: size, zoom: finalZoom)
                 settledZoom = finalZoom
-                settledOffset = finalOffset
+                settledOffset = CGSize(
+                    width: finalOffset.width - liveDrag.width,
+                    height: finalOffset.height - liveDrag.height
+                )
                 liveMagnification = 1.0
                 livePinchAnchor = nil
             }
@@ -141,7 +144,13 @@ struct FullScreenPinoutView: View {
             }
             .onEnded { _ in
                 let zoom = effectiveZoom
-                settledOffset = effectiveOffset(in: size, zoom: zoom)
+                if livePinchAnchor == nil {
+                    settledOffset = effectiveOffset(in: size, zoom: zoom)
+                } else {
+                    let ratio = zoom / settledZoom
+                    settledOffset.width += liveDrag.width / ratio
+                    settledOffset.height += liveDrag.height / ratio
+                }
                 liveDrag = .zero
             }
     }
@@ -178,7 +187,7 @@ struct FullScreenPinoutView: View {
         if reduceMotion {
             update()
         } else {
-            withAnimation(.easeOut(duration: 0.22)) {
+            withAnimation(.smooth(duration: 0.32)) {
                 update()
             }
         }
@@ -195,7 +204,7 @@ struct FullScreenPinoutView: View {
         if reduceMotion {
             update()
         } else {
-            withAnimation(.easeOut(duration: 0.22)) {
+            withAnimation(.smooth(duration: 0.32)) {
                 update()
             }
         }
@@ -298,5 +307,6 @@ struct FullScreenPinoutView: View {
             selectedPinName: selectedPinName,
             emptyHint: "Pinch to zoom, double-tap for 3×, or tap any pin."
         )
+        .frame(minHeight: 84, alignment: .top)
     }
 }

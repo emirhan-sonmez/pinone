@@ -7,7 +7,7 @@ enum PinoutCanvasStyle: Sendable {
     case detail
 }
 
-struct PinoutCanvas: View {
+struct PinoutCanvas: View, Animatable {
     let variant: PartVariant
     let partName: String
     let pinDefinitions: [String: PinInfo]
@@ -15,8 +15,8 @@ struct PinoutCanvas: View {
     let selectedPinName: String?
     let highlightedPinNumbers: Set<String>?
     let highlightExposedPad: Bool
-    let zoomScale: CGFloat
-    let panOffset: CGSize
+    var zoomScale: CGFloat
+    var panOffset: CGSize
     let onSelectPin: ((String) -> Void)?
     let onDoubleTap: ((CGPoint) -> Void)?
 
@@ -49,6 +49,16 @@ struct PinoutCanvas: View {
         self.geometry = PinLayout.layout(for: variant)
     }
 
+    nonisolated var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get {
+            AnimatablePair(zoomScale, AnimatablePair(panOffset.width, panOffset.height))
+        }
+        set {
+            zoomScale = newValue.first
+            panOffset = CGSize(width: newValue.second.first, height: newValue.second.second)
+        }
+    }
+
     private var padding: CGFloat {
         style == .detail ? 10 : 6
     }
@@ -61,7 +71,8 @@ struct PinoutCanvas: View {
                     bounds: geometry.bounds,
                     padding: padding,
                     zoomScale: zoomScale,
-                    panOffset: panOffset
+                    panOffset: panOffset,
+                    clampsPan: false
                 )
                 ZStack {
                     Canvas { context, _ in
@@ -69,8 +80,8 @@ struct PinoutCanvas: View {
                     }
                     .accessibilityHidden(true)
 
-                    tapOverlay(transform: transform, onSelectPin: onSelectPin)
                     accessibilityPinTargets(transform: transform, onSelectPin: onSelectPin)
+                    tapOverlay(transform: transform, onSelectPin: onSelectPin)
                 }
             }
         } else {
@@ -80,7 +91,8 @@ struct PinoutCanvas: View {
                     bounds: geometry.bounds,
                     padding: padding,
                     zoomScale: zoomScale,
-                    panOffset: panOffset
+                    panOffset: panOffset,
+                    clampsPan: false
                 )
                 drawPinout(in: &context, transform: transform)
             }
@@ -98,12 +110,12 @@ struct PinoutCanvas: View {
                         .onEnded { value in
                             onDoubleTap(value.location)
                         }
-                        .exclusively(
-                            before: SpatialTapGesture(count: 1)
-                                .onEnded { value in
-                                    handleTap(at: value.location, transform: transform, onSelectPin: onSelectPin)
-                                }
-                        )
+                )
+                .simultaneousGesture(
+                    SpatialTapGesture(count: 1)
+                        .onEnded { value in
+                            handleTap(at: value.location, transform: transform, onSelectPin: onSelectPin)
+                        }
                 )
                 .accessibilityHidden(true)
         } else {
@@ -123,14 +135,12 @@ struct PinoutCanvas: View {
         let layoutPoint = transform.inversePoint(location)
 
         if let hitPin = geometry.pins.first(where: { $0.hitRect.contains(layoutPoint) }) {
-            triggerSelectionHaptic()
-            onSelectPin(hitPin.pinName)
+            select(hitPin.pinName, onSelectPin: onSelectPin)
             return
         }
 
         if let pad = geometry.exposedPad, pad.rect.contains(layoutPoint) {
-            triggerSelectionHaptic()
-            onSelectPin(pad.pinName)
+            select(pad.pinName, onSelectPin: onSelectPin)
             return
         }
 
@@ -157,9 +167,14 @@ struct PinoutCanvas: View {
         }
 
         if let closestName {
-            triggerSelectionHaptic()
-            onSelectPin(closestName)
+            select(closestName, onSelectPin: onSelectPin)
         }
+    }
+
+    private func select(_ name: String, onSelectPin: (String) -> Void) {
+        guard name != selectedPinName else { return }
+        triggerSelectionHaptic()
+        onSelectPin(name)
     }
 
     private func distanceSquared(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
@@ -182,7 +197,6 @@ struct PinoutCanvas: View {
             let isSelected = selectedPinName == pin.pinName
             Color.clear
                 .frame(width: max(rect.width, 24), height: max(rect.height, 24))
-                .contentShape(Rectangle())
                 .position(x: rect.midX, y: rect.midY)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Pin \(pin.pinNumber), \(pin.pinName), \(pinType)")
@@ -199,7 +213,6 @@ struct PinoutCanvas: View {
             let isSelected = selectedPinName == pad.pinName
             Color.clear
                 .frame(width: max(rect.width, 44), height: max(rect.height, 44))
-                .contentShape(Rectangle())
                 .position(x: rect.midX, y: rect.midY)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Tab, \(pad.pinName), \(pinType)")
