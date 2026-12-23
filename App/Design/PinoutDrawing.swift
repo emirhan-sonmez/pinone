@@ -88,7 +88,7 @@ extension PinoutCanvas {
             }
         }
 
-        if isDetail {
+        if isDetail && transform.zoomScale < 1.05 {
             drawTopViewCaption(in: &context, canvasSize: canvasSize)
         }
     }
