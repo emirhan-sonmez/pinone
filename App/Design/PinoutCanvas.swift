@@ -192,6 +192,7 @@ struct PinoutCanvas: View, Animatable {
                 .position(x: rect.midX, y: rect.midY)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Pin \(pin.pinNumber), \(pin.pinName), \(pinType)")
+                .accessibilityIdentifier("\(touchActions == nil ? "detail" : "fullscreen")-pin-\(pin.pinNumber)")
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction {
                     triggerSelectionHaptic()
