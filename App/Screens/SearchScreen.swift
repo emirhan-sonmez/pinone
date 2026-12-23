@@ -7,6 +7,7 @@ struct SearchScreen: View {
     let onOpenSettings: () -> Void
 
     @FocusState private var isSearchFocused: Bool
+    @State private var selectedMarkingPinCount: Int?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,6 +39,9 @@ struct SearchScreen: View {
                 isSearchFocused = true
             }
         }
+        .onChange(of: model.query) { _, _ in
+            selectedMarkingPinCount = nil
+        }
     }
 
     private var isQueryEmpty: Bool {
@@ -46,6 +50,20 @@ struct SearchScreen: View {
 
     @ViewBuilder
     private var searchResultsContent: some View {
+        if let markingGroup = model.markingMatchGroup {
+            MarkingCandidatesSection(
+                group: markingGroup,
+                selectedPinCount: $selectedMarkingPinCount,
+                onAppearCandidate: { partId in
+                    model.requestPartIfNeeded(id: partId)
+                },
+                onSelectCandidate: { candidate in
+                    isSearchFocused = false
+                    onSelectPart(candidate.partId, candidate.variantId, nil)
+                }
+            )
+        }
+
         if let first = model.searchResults.first {
             let firstRecord = model.loadedParts[first.entry.id]
             let firstVariantId = firstRecord?.preferredVariantId(forQuery: model.query)

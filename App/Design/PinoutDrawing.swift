@@ -2,7 +2,7 @@ import SwiftUI
 import PinOneKit
 
 extension PinoutCanvas {
-    func drawPinout(in context: inout GraphicsContext, transform: PinoutTransform) {
+    func drawPinout(in context: inout GraphicsContext, transform: PinoutTransform, canvasSize: CGSize) {
         let isDetail = style == .detail
         let isCompactOutlineOnly = !isDetail && geometry.pins.count > 32
         let showCompactLabels = !isDetail && !isCompactOutlineOnly
@@ -87,6 +87,18 @@ extension PinoutCanvas {
                 }
             }
         }
+
+        if isDetail {
+            drawTopViewCaption(in: &context, canvasSize: canvasSize)
+        }
+    }
+
+    private func drawTopViewCaption(in context: inout GraphicsContext, canvasSize: CGSize) {
+        let text = Text("TOP VIEW")
+            .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+            .tracking(1.0)
+            .foregroundColor(Color.white.opacity(0.48))
+        context.draw(context.resolve(text), at: CGPoint(x: 10, y: 8), anchor: .topLeading)
     }
 
     private func drawWithOpacity(in context: inout GraphicsContext, dimmed: Bool, draw: (inout GraphicsContext) -> Void) {

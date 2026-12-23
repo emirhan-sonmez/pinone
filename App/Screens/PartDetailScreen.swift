@@ -18,6 +18,7 @@ struct PartDetailScreen: View {
     let initialFindQuery: String?
     let initialFullScreen: Bool
     let initialZoom: Double?
+    let initialOpenComparison: Bool
 
     @AppStorage("datasheetOpenMode") private var datasheetModeRaw: String = DatasheetOpenMode.inApp.rawValue
     @Environment(\.openURL) private var openURL
@@ -29,6 +30,7 @@ struct PartDetailScreen: View {
     @State private var pinSearchQuery: String = ""
     @State private var datasheetSheetURL: IdentifiableURL?
     @State private var showProvenanceSheet = false
+    @State private var showComparisonSheet = false
     @State private var showFullScreenPinout = false
     @State private var copiedAddressNotice = false
     @State private var toastMessage: String?
@@ -43,7 +45,8 @@ struct PartDetailScreen: View {
         initialScrollTarget: String? = nil,
         initialFindQuery: String? = nil,
         initialFullScreen: Bool = false,
-        initialZoom: Double? = nil
+        initialZoom: Double? = nil,
+        initialOpenComparison: Bool = false
     ) {
         self.model = model
         self.partId = partId
@@ -53,6 +56,7 @@ struct PartDetailScreen: View {
         self.initialFindQuery = initialFindQuery
         self.initialFullScreen = initialFullScreen
         self.initialZoom = initialZoom
+        self.initialOpenComparison = initialOpenComparison
 
         let cachedPart = model.loadedParts[partId]
         self._loadState = State(initialValue: cachedPart.map(DetailLoadState.loaded) ?? .loading)
@@ -124,17 +128,35 @@ struct PartDetailScreen: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let part = loadedPart, let variant = activeVariant {
-                    ShareLink(
-                        item: PinoutShareItem(part: part, variant: variant),
-                        preview: SharePreview("\(part.name) (\(variant.package.name))")
-                    ) {
+                    let effectivePage = model.effectiveDatasheetPage(for: variant)
+
+                    Menu {
+                        ShareLink(
+                            item: PinoutShareItem(part: part, variant: variant),
+                            preview: SharePreview("\(part.name) (\(variant.package.name))")
+                        ) {
+                            Label("Share PNG image", systemImage: "photo")
+                        }
+
+                        ShareLink(
+                            item: PinoutPDFShareItem(
+                                part: part,
+                                variant: variant,
+                                datasheetPage: effectivePage,
+                                dataVersion: model.currentDataVersion
+                            ),
+                            preview: SharePreview("\(part.name) (\(variant.package.name)).pdf")
+                        ) {
+                            Label("Share PDF card", systemImage: "doc.richtext")
+                        }
+                    } label: {
                         Image(systemName: "square.and.arrow.up")
                             .foregroundStyle(Palette.primaryText)
                     }
                     .accessibilityLabel("Share pinout")
 
                     Button {
-                        openDatasheet(part.datasheet)
+                        openDatasheet(part: part, variant: variant)
                     } label: {
                         Image(systemName: "doc.text")
                             .foregroundStyle(Palette.primaryText)
@@ -157,6 +179,18 @@ struct PartDetailScreen: View {
         }
         .sheet(isPresented: $showProvenanceSheet) {
             ProvenanceInfoSheet()
+        }
+        .sheet(isPresented: $showComparisonSheet) {
+            if let part = loadedPart, let variant = activeVariant {
+                let comparisons = samePinCountComparisons(part: part, variant: variant)
+                if !comparisons.isEmpty {
+                    VariantComparisonSheet(
+                        part: part,
+                        selectedVariant: variant,
+                        comparisons: comparisons
+                    )
+                }
+            }
         }
         .fullScreenCover(isPresented: $showFullScreenPinout) {
             if let part = loadedPart, let variant = activeVariant {
@@ -230,9 +264,7 @@ struct PartDetailScreen: View {
 
                     SelectedPinCard(part: part, variant: variant, selectedPinName: selectedPinName)
 
-                    if let note = variant.note, !note.isEmpty {
-                        VariantWarningBanner(note: note)
-                    }
+                    variantTrapAndNoteSection(part: part, variant: variant)
 
                     if !part.specs.isEmpty {
                         PartSpecsGrid(specs: part.specs)
@@ -243,9 +275,13 @@ struct PartDetailScreen: View {
                             .id("calculator")
                     }
 
-                    DatasheetActionButton(datasheet: part.datasheet) {
-                        openDatasheet(part.datasheet)
+                    DatasheetActionButton(
+                        datasheet: part.datasheet,
+                        page: model.effectiveDatasheetPage(for: variant)
+                    ) {
+                        openDatasheet(part: part, variant: variant)
                     }
+                    .id("datasheet-source")
 
                     ReportProblemButton(copiedAddressNotice: copiedAddressNotice) {
                         reportProblem(part: part, variant: variant)
@@ -302,6 +338,9 @@ struct PartDetailScreen: View {
                 if initialFullScreen {
                     showFullScreenPinout = true
                 }
+                if initialOpenComparison, let variant, !samePinCountComparisons(part: loaded, variant: variant).isEmpty {
+                    showComparisonSheet = true
+                }
             }
         case .notFound:
             loadState = .notFound
@@ -313,7 +352,7 @@ struct PartDetailScreen: View {
             let waitsForScroll = !(initialScrollTarget ?? "").isEmpty && loadedPart != nil
             let waitsForFullScreen = initialFullScreen && loadedPart != nil
             if !waitsForScroll && !waitsForFullScreen {
-                try? await Task.sleep(for: .milliseconds(150))
+                try? await Task.sleep(for: .milliseconds(initialOpenComparison ? 350 : 150))
                 model.markDemoReady()
             }
         }
@@ -346,8 +385,41 @@ struct PartDetailScreen: View {
         }
     }
 
-    private func openDatasheet(_ datasheet: Datasheet) {
-        guard let url = URL(string: datasheet.url) else { return }
+    @ViewBuilder
+    private func variantTrapAndNoteSection(part: PartRecord, variant: PartVariant) -> some View {
+        let comparisons = samePinCountComparisons(part: part, variant: variant)
+        let trimmedNote = variant.note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasNote = !(trimmedNote ?? "").isEmpty
+        let noteCoversTrap = VariantComparator.noteDescribesPinOrderDifference(trimmedNote)
+
+        if let firstComparison = comparisons.first {
+            if hasNote, let note = trimmedNote, noteCoversTrap {
+                PackageTrapBanner(message: note) {
+                    showComparisonSheet = true
+                }
+                .id("package-trap")
+            } else {
+                PackageTrapBanner(message: VariantComparator.warningSummary(for: firstComparison)) {
+                    showComparisonSheet = true
+                }
+                .id("package-trap")
+
+                if hasNote, let note = trimmedNote {
+                    VariantWarningBanner(note: note)
+                }
+            }
+        } else if hasNote, let note = trimmedNote {
+            VariantWarningBanner(note: note)
+        }
+    }
+
+    private func samePinCountComparisons(part: PartRecord, variant: PartVariant) -> [VariantPinComparison] {
+        VariantComparator.compare(selectedVariantId: variant.id, in: part).filter(\.samePinCount)
+    }
+
+    private func openDatasheet(part: PartRecord, variant: PartVariant) {
+        let page = model.effectiveDatasheetPage(for: variant)
+        guard let url = DatasheetLink.url(from: part.datasheet.url, page: page) else { return }
         let mode = DatasheetOpenMode(rawValue: datasheetModeRaw) ?? .inApp
         switch mode {
         case .inApp:

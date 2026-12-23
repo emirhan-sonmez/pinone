@@ -84,6 +84,17 @@ public enum ProvenanceStatus: String, Codable, Sendable, Hashable, CaseIterable 
             return false
         }
     }
+
+    public static func checkLevelWords(for status: ProvenanceStatus?) -> String {
+        switch status {
+        case .verified:
+            return "Verified (individually checked against the datasheet)"
+        case .crosschecked:
+            return "Cross-checked (confirmed by a second independent source)"
+        case .ai, nil:
+            return "Unconfirmed (read automatically from the datasheet; verify before soldering)"
+        }
+    }
 }
 
 public struct Datasheet: Codable, Sendable, Hashable {
@@ -164,6 +175,7 @@ public struct PartVariant: Codable, Sendable, Hashable, Identifiable {
     public let orderable: [String]?
     public let marking: [String]?
     public let note: String?
+    public let page: Int?
     public let package: PackageSpec
     public let pins: [VariantPin]
 
@@ -173,6 +185,7 @@ public struct PartVariant: Codable, Sendable, Hashable, Identifiable {
         orderable: [String]? = nil,
         marking: [String]? = nil,
         note: String? = nil,
+        page: Int? = nil,
         package: PackageSpec,
         pins: [VariantPin]
     ) {
@@ -181,8 +194,36 @@ public struct PartVariant: Codable, Sendable, Hashable, Identifiable {
         self.orderable = orderable
         self.marking = marking
         self.note = note
+        self.page = (page ?? 0) >= 1 ? page : nil
         self.package = package
         self.pins = pins
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.orderable = try container.decodeIfPresent([String].self, forKey: .orderable)
+        self.marking = try container.decodeIfPresent([String].self, forKey: .marking)
+        self.note = try container.decodeIfPresent(String.self, forKey: .note)
+        if let decodedPage = try? container.decodeIfPresent(Int.self, forKey: .page), decodedPage >= 1 {
+            self.page = decodedPage
+        } else {
+            self.page = nil
+        }
+        self.package = try container.decode(PackageSpec.self, forKey: .package)
+        self.pins = try container.decode([VariantPin].self, forKey: .pins)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case label
+        case orderable
+        case marking
+        case note
+        case page
+        case package
+        case pins
     }
 }
 

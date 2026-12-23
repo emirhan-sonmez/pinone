@@ -147,7 +147,20 @@ struct PartSpecsGrid: View {
 
 struct DatasheetActionButton: View {
     let datasheet: Datasheet
+    let page: Int?
     let action: () -> Void
+
+    private var metadataLine: String {
+        let parts = [datasheet.doc, datasheet.rev.map { "Rev \($0)" }, datasheet.date].compactMap { $0 }
+        return parts.isEmpty ? "Manufacturer Datasheet" : parts.joined(separator: " • ")
+    }
+
+    private var detailLine: String {
+        if let page {
+            return "Pinout on page \(page)"
+        }
+        return "Open manufacturer datasheet"
+    }
 
     var body: some View {
         Button(action: action) {
@@ -156,21 +169,18 @@ struct DatasheetActionButton: View {
                     .font(.title3)
                     .foregroundStyle(Palette.neonRed)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Open Manufacturer Datasheet")
-                        .font(.subheadline.weight(.semibold))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(metadataLine)
+                        .font(.system(.subheadline, design: .monospaced).weight(.semibold))
                         .foregroundStyle(Palette.primaryText)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    let meta = [datasheet.doc, datasheet.rev.map { "Rev \($0)" }, datasheet.date]
-                        .compactMap { $0 }
-                        .joined(separator: " • ")
-                    if !meta.isEmpty {
-                        Text(meta)
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+
+                    Text(detailLine)
+                        .font(.footnote.weight(page == nil ? .regular : .semibold))
+                        .foregroundStyle(page == nil ? Palette.secondaryText : Palette.neonRed)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 4)
@@ -190,6 +200,9 @@ struct DatasheetActionButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("datasheet-source-line")
+        .accessibilityLabel("\(metadataLine). \(detailLine)")
+        .accessibilityHint("Opens the manufacturer datasheet")
     }
 }
 

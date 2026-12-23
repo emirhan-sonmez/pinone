@@ -8,9 +8,11 @@ enum AppRoute: Hashable {
         scrollTarget: String?,
         findQuery: String?,
         isFullScreen: Bool,
-        zoom: Double?
+        zoom: Double?,
+        openComparison: Bool
     )
     case settings
+    case pdfCard(partId: String, variantId: String?)
 }
 
 struct RootView: View {
@@ -31,7 +33,8 @@ struct RootView: View {
                             scrollTarget: nil,
                             findQuery: nil,
                             isFullScreen: false,
-                            zoom: nil
+                            zoom: nil,
+                            openComparison: false
                         )
                     )
                 },
@@ -41,7 +44,7 @@ struct RootView: View {
             )
             .navigationDestination(for: AppRoute.self) { route in
                 switch route {
-                case .detail(let partId, let variantId, let pinName, let scrollTarget, let findQuery, let isFullScreen, let zoom):
+                case .detail(let partId, let variantId, let pinName, let scrollTarget, let findQuery, let isFullScreen, let zoom, let openComparison):
                     PartDetailScreen(
                         model: model,
                         partId: partId,
@@ -50,10 +53,13 @@ struct RootView: View {
                         initialScrollTarget: scrollTarget,
                         initialFindQuery: findQuery,
                         initialFullScreen: isFullScreen,
-                        initialZoom: zoom
+                        initialZoom: zoom,
+                        initialOpenComparison: openComparison
                     )
                 case .settings:
                     SettingsScreen(model: model)
+                case .pdfCard(let partId, let variantId):
+                    DemoPDFCardPreviewScreen(model: model, partId: partId, variantId: variantId)
                 }
             }
         }
@@ -61,7 +67,7 @@ struct RootView: View {
         .task {
             await model.loadIndexIfNeeded()
             applyDemoRouteIfNeeded()
-            if model.demoConfig.isDemo && model.demoConfig.screen != .detail {
+            if model.demoConfig.isDemo && model.demoConfig.screen != .detail && model.demoConfig.screen != .pdfcard {
                 try? await Task.sleep(for: .milliseconds(150))
                 model.markDemoReady()
             }
@@ -84,11 +90,15 @@ struct RootView: View {
                     scrollTarget: model.demoConfig.scrollTarget,
                     findQuery: model.demoConfig.findQuery,
                     isFullScreen: model.demoConfig.isFullScreen,
-                    zoom: model.demoConfig.zoom
+                    zoom: model.demoConfig.zoom,
+                    openComparison: model.demoConfig.openComparisonSheet
                 )
             ]
         case .settings:
             path = [.settings]
+        case .pdfcard:
+            let targetPart = model.demoConfig.partId ?? model.indexEntries.first?.id ?? "ap3428"
+            path = [.pdfCard(partId: targetPart, variantId: model.demoConfig.variantId)]
         }
     }
 }

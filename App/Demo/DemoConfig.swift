@@ -4,6 +4,7 @@ enum DemoScreen: String, Sendable {
     case search
     case detail
     case settings
+    case pdfcard
 }
 
 struct DemoConfig: Sendable, Equatable {
@@ -17,6 +18,9 @@ struct DemoConfig: Sendable, Equatable {
     let findQuery: String?
     let isFullScreen: Bool
     let zoom: Double?
+    let datasheetPage: Int?
+    let openComparisonSheet: Bool
+    let demoMarking: String?
     let readyMarker: String?
 
     static func parse(arguments: [String] = ProcessInfo.processInfo.arguments) -> DemoConfig {
@@ -33,6 +37,9 @@ struct DemoConfig: Sendable, Equatable {
                 findQuery: nil,
                 isFullScreen: false,
                 zoom: nil,
+                datasheetPage: nil,
+                openComparisonSheet: false,
+                demoMarking: nil,
                 readyMarker: nil
             )
         }
@@ -47,6 +54,8 @@ struct DemoConfig: Sendable, Equatable {
         let rawMarker = value(after: "-ready-marker")
         let sanitizedMarker = rawMarker.flatMap { sanitizeMarker($0) }
         let zoomValue = value(after: "-zoom").flatMap(Double.init)
+        let rawPage = value(after: "-page").flatMap(Int.init)
+        let validPage = (rawPage ?? 0) >= 1 ? rawPage : nil
 
         let screen = value(after: "-screen").flatMap(DemoScreen.init(rawValue:)) ?? .search
         return DemoConfig(
@@ -60,6 +69,9 @@ struct DemoConfig: Sendable, Equatable {
             findQuery: value(after: "-find"),
             isFullScreen: arguments.contains("-fullscreen"),
             zoom: zoomValue,
+            datasheetPage: validPage,
+            openComparisonSheet: arguments.contains("-compare"),
+            demoMarking: value(after: "-demo-marking"),
             readyMarker: sanitizedMarker
         )
     }

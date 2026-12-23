@@ -107,8 +107,11 @@ final class AppModel {
     func loadIndexIfNeeded() async {
         guard !isIndexLoaded else { return }
         do {
-            let entries = try await store.index()
-            let preloaded = try await store.preloadAllParts()
+            var entries = try await store.index()
+            var preloaded = try await store.preloadAllParts()
+            if demoConfig.isDemo, let extraMarking = demoConfig.demoMarking, !extraMarking.isEmpty {
+                applyDemoMarkingOverride(extraMarking, entries: &entries, parts: &preloaded)
+            }
             for (id, record) in preloaded {
                 loadedParts[id] = record
             }
@@ -245,6 +248,90 @@ final class AppModel {
 
     var recentEntries: [IndexEntry] {
         recentIds.compactMap { entriesById[$0] }
+    }
+
+    var markingMatchGroup: MarkingMatchGroup? {
+        guard isIndexLoaded else { return nil }
+        return MarkingMatcher.candidates(for: query, in: indexEntries, loadedParts: loadedParts)
+    }
+
+    var currentDataVersion: String {
+        dataStatus?.version ?? (store.isLocalBundled ? "bundled" : "offline")
+    }
+
+    func effectiveDatasheetPage(for variant: PartVariant) -> Int? {
+        if demoConfig.isDemo, let overridePage = demoConfig.datasheetPage, overridePage >= 1 {
+            return overridePage
+        }
+        return variant.page
+    }
+
+    private func applyDemoMarkingOverride(
+        _ marking: String,
+        entries: inout [IndexEntry],
+        parts: inout [String: PartRecord]
+    ) {
+        let targets: [(partId: String, variantId: String)] = [
+            ("lp5907", "sot23-5"),
+            ("lm317", "sot223")
+        ]
+
+        for target in targets {
+            if let idx = entries.firstIndex(where: { $0.id == target.partId }) {
+                let existing = entries[idx]
+                if !existing.markings.contains(where: { $0.caseInsensitiveCompare(marking) == .orderedSame }) {
+                    entries[idx] = IndexEntry(
+                        id: existing.id,
+                        name: existing.name,
+                        manufacturer: existing.manufacturer,
+                        category: existing.category,
+                        summary: existing.summary,
+                        aliases: existing.aliases,
+                        markings: existing.markings + [marking],
+                        packages: existing.packages,
+                        popularity: existing.popularity,
+                        status: existing.status,
+                        rev: existing.rev
+                    )
+                }
+            }
+
+            if let record = parts[target.partId] {
+                let updatedVariants = record.variants.map { variant -> PartVariant in
+                    guard variant.id == target.variantId else { return variant }
+                    let current = variant.marking ?? []
+                    if current.contains(where: { $0.caseInsensitiveCompare(marking) == .orderedSame }) {
+                        return variant
+                    }
+                    return PartVariant(
+                        id: variant.id,
+                        label: variant.label,
+                        orderable: variant.orderable,
+                        marking: current + [marking],
+                        note: variant.note,
+                        page: variant.page,
+                        package: variant.package,
+                        pins: variant.pins
+                    )
+                }
+                parts[target.partId] = PartRecord(
+                    schema: record.schema,
+                    id: record.id,
+                    name: record.name,
+                    manufacturer: record.manufacturer,
+                    category: record.category,
+                    summary: record.summary,
+                    aliases: record.aliases,
+                    popularity: record.popularity,
+                    datasheet: record.datasheet,
+                    pins: record.pins,
+                    variants: updatedVariants,
+                    specs: record.specs,
+                    calculators: record.calculators,
+                    provenance: record.provenance
+                )
+            }
+        }
     }
 
     private func runSearch() {

@@ -75,8 +75,8 @@ struct PinoutCanvas: View, Animatable {
                     clampsPan: false
                 )
                 ZStack {
-                    Canvas { context, _ in
-                        drawPinout(in: &context, transform: transform)
+                    Canvas { context, size in
+                        drawPinout(in: &context, transform: transform, canvasSize: size)
                     }
                     .accessibilityHidden(true)
 
@@ -94,7 +94,7 @@ struct PinoutCanvas: View, Animatable {
                     panOffset: panOffset,
                     clampsPan: false
                 )
-                drawPinout(in: &context, transform: transform)
+                drawPinout(in: &context, transform: transform, canvasSize: size)
             }
             .accessibilityHidden(true)
         }
