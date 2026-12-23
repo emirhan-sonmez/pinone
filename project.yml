@@ -56,8 +56,23 @@ targets:
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/Frameworks"
+  PinOneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: PinOne
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.emirhansonmez.pinone.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: PinOne
 schemes:
   PinOne:
     build:
       targets:
         PinOne: all
+    test:
+      targets:
+        - PinOneUITests
