@@ -100,6 +100,14 @@ capture "detail-status-ai" -screen detail -part ne555
 capture "detail-status-crosschecked" -screen detail -part lm317 -variant to220
 capture "detail-stm32-fullscreen-zoom" -screen detail -part stm32f103c8 -fullscreen -zoom 3 -pin PA9
 capture "detail-stm32-find-pa9" -screen detail -part stm32f103c8 -find PA9
+capture "detail-ap3428-package-trap" -screen detail -part ap3428 -variant tsot25
+capture "detail-ap3428-comparison-sheet" -screen detail -part ap3428 -variant tsot25 -compare
+capture "detail-ap3428-source-page" -screen detail -part ap3428 -variant tsot25 -page 2 -scroll datasheet-source
+capture "search-l2j-candidates" -screen search -query l2j -demo-marking L2J
+capture "pdf-card-ap3428" -screen pdfcard -part ap3428 -variant tsot25 -page 2
+capture "explore-grid" -screen explore
+capture "explore-group-power" -screen group -group power-supply
+capture "explore-category-ldo-filtered" -screen category -category ldo -manufacturer "Texas Instruments"
 capture "settings" -screen settings
 
 xcrun simctl shutdown "$IPHONE_UDID" >/dev/null 2>&1 || true

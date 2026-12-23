@@ -52,6 +52,7 @@
           "orderable": {"type": "array", "items": {"type": "string", "maxLength": 64}, "uniqueItems": true},
           "marking": {"type": "array", "items": {"type": "string", "maxLength": 16}, "uniqueItems": true},
           "note": {"type": "string", "maxLength": 200},
+          "page": {"type": "integer", "minimum": 1},
           "package": {
             "type": "object",
             "additionalProperties": false,
