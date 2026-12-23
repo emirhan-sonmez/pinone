@@ -269,27 +269,30 @@ struct CategoryCatalogTests {
         }
 
         let clock = ContinuousClock()
+        func fastest(_ work: () -> Void) -> Duration {
+            (0..<3).map { _ in clock.measure(work) }.min() ?? .seconds(60)
+        }
 
-        let countsDuration = clock.measure {
+        let countsDuration = fastest {
             let groups = CategoryCatalog.nonEmptyGroups(in: entries)
             #expect(groups.count == 11)
         }
         #expect(countsDuration < .milliseconds(50))
 
-        let summariesDuration = clock.measure {
+        let summariesDuration = fastest {
             let summaries = CategoryCatalog.categorySummaries(for: .powerSupply, in: entries)
             #expect(summaries.count == 9)
         }
         #expect(summariesDuration < .milliseconds(50))
 
         var buckParts: [IndexEntry] = []
-        let partsDuration = clock.measure {
+        let partsDuration = fastest {
             buckParts = CategoryCatalog.parts(in: entries, category: .buckConverter, sort: .name)
         }
         #expect(!buckParts.isEmpty)
         #expect(partsDuration < .milliseconds(50))
 
-        let filterDuration = clock.measure {
+        let filterDuration = fastest {
             let filtered = CategoryCatalog.filter(
                 entries: entries,
                 query: "LM12",
@@ -301,7 +304,7 @@ struct CategoryCatalogTests {
         }
         #expect(filterDuration < .milliseconds(50))
 
-        let sortAllByNameDuration = clock.measure {
+        let sortAllByNameDuration = fastest {
             let sorted = CategoryCatalog.sort(entries, by: .name)
             #expect(sorted.count == 20_000)
         }

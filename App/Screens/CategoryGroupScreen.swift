@@ -153,7 +153,6 @@ private struct CategorySummaryRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityHint("Opens parts in this category")
         .accessibilityIdentifier("explore-category-\(summary.category.rawValue)")

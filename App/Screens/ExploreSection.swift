@@ -83,7 +83,6 @@ private struct ExploreGroupTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(summary.group.title), \(countText)")
         .accessibilityHint(summary.directCategory != nil ? "Opens parts list" : "Opens categories")
         .accessibilityIdentifier("explore-group-\(summary.group.id.rawValue)")
